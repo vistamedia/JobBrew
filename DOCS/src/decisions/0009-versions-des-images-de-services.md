@@ -28,7 +28,21 @@ MySQL 8.4 LTS, Redis 8, nginx stable, n8n et Mailpit en version exacte.
 
 ## Décision
 
-Option A. Les versions exactes sont notées ici au moment de l'installation.
+Option A. Versions installées le 2026-12-10 :
+
+| Composant | Version |
+| --- | --- |
+| MySQL | `mysql:8.4.13` |
+| Redis | `redis:8.12.2-alpine` |
+| nginx | `nginx:1.30.9-alpine` |
+| n8n | `docker.n8n.io/n8nio/n8n:3.5.6` |
+| Mailpit | `axllent/mailpit:v1.34.1` |
+| Node.js, Composer (image de l'application) | 24.24.0, 2.11.3 |
+| Laravel, Filament, Livewire | 13.46.0, 5.12.5, 4.4.12 |
+| Pest, plugin navigateur, PHPUnit | 5.4.0, 5.3.0, 13.4.7 |
+| Playwright | 1.65.2 |
+
+Les paquets PHP et npm sont fixés par `composer.lock` et `package-lock.json`.
 
 ## Conséquences
 

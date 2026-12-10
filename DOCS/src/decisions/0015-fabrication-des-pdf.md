@@ -29,8 +29,10 @@ Markdown vers HTML (markdown-it), diagrammes Mermaid rendus dans la page à part
 
 ## Décision
 
-Option A.
+Option A : `scripts/build-docs.mjs`. Le document 04 est le `README.md` de la racine ; le document 07 est assemblé à partir des fichiers de `DOCS/src/decisions/`, derrière un tableau récapitulatif.
 
 ## Conséquences
 
-Retour en arrière facile : les sources Markdown ne changent pas.
+- Chromium inscrit une date dans chaque PDF, qui changerait donc à chaque `make docs` même sans modification. Le script garde une empreinte du contenu de chaque document dans `DOCS/src/pdf-hashes.json` et ne réimprime que les documents modifiés.
+- Le script échoue si une image manque ou si un diagramme Mermaid est invalide.
+- Retour en arrière facile : les sources Markdown ne changent pas.

@@ -24,8 +24,9 @@ Il installe les dépendances Composer et npm si elles manquent, crée la clé d'
 
 ## Décision
 
-Option A.
+Option A. En plus, `make up` crée `.env` à partir de `.env.example` s'il n'existe pas et y écrit des secrets aléatoires (`APP_KEY`, mots de passe MySQL, clés n8n) : depuis un clone vide, aucune configuration n'est à remplir pour démarrer.
 
 ## Conséquences
 
-Retour en arrière facile.
+- `npm ci` ne se relance que si `package-lock.json` a changé, car il vide `node_modules`.
+- Retour en arrière facile.

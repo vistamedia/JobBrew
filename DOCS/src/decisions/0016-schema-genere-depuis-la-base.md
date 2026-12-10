@@ -32,4 +32,5 @@ Option A. À l'étape 1, le document couvre les tables par défaut de Laravel, d
 
 ## Conséquences
 
-Retour en arrière facile.
+- `docs:schema --check` échoue si le document ne correspond plus aux migrations, ou si une table ou une colonne n'a pas de commentaire.
+- Retour en arrière facile.

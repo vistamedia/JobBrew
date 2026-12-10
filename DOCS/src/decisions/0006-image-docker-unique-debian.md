@@ -15,7 +15,7 @@
 Composer, Node LTS, Chromium de Playwright, CLI Claude Code, outils de sauvegarde ; processus lancés par un utilisateur non-root.
 
 - Avantages : une seule image à construire ; Playwright est pris en charge sur Debian ; les tests tournent dans le même environnement que l'application.
-- Inconvénients : image lourde (de l'ordre de 1,5 Go), premier build long.
+- Inconvénients : image lourde (3,2 Go mesurés, Chromium compris), premier build long.
 
 ### B. Image Alpine
 
@@ -29,8 +29,9 @@ Composer, Node LTS, Chromium de Playwright, CLI Claude Code, outils de sauvegard
 
 ## Décision
 
-Option A.
+Option A : `php:8.5.13-fpm-trixie` (Debian 13), Node.js et Composer copiés depuis leurs images officielles, extensions `bcmath`, `intl`, `pcntl`, `pdo_mysql`, `redis`, `sockets` (exigée par le plugin navigateur de Pest) et `zip`. OPcache fait partie du cœur de PHP depuis la 8.5.
 
 ## Conséquences
 
-Retour en arrière facile : ajouter une cible au Dockerfile.
+- Tous les processus tournent sous l'utilisateur `app`, UID 1000, le même que l'utilisateur de l'image n8n : la sauvegarde peut lire le volume de n8n.
+- Retour en arrière facile : ajouter une cible au Dockerfile.

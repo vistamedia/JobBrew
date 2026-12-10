@@ -1,0 +1,71 @@
+# JobBrew
+
+Assistant de recherche d'emploi : JobBrew surveille les offres ciblées plusieurs fois par jour, les conserve en entier, les trie, puis prépare pour chaque offre retenue un dossier de réponse avec plusieurs versions de lettre. **Il n'envoie jamais rien** : Emmanuel lit, corrige, valide et envoie lui-même.
+
+> **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. n8n fetches job offers from the official France Travail API and from job-alert e-mails, Laravel stores them in full, deduplicates and filters them, asks Claude for an analysis, and prepares cover-letter drafts. A human validates and sends every application: the app never sends anything, and never scrapes job sites.
+
+**État : étape 1 sur 8 livrée** (socle Docker, connexion). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
+
+![Page de connexion de JobBrew](DOCS/src/images/connexion.png)
+
+## Le problème
+
+Chercher un emploi, c'est surveiller plusieurs sites chaque jour, relire les mêmes offres republiées, trier celles qui ne correspondent pas, puis écrire une lettre différente pour chacune. JobBrew automatise la veille et le tri, et aide à réfléchir avant d'écrire, sans jamais agir à la place de la personne qui cherche.
+
+## Principes
+
+- **Validation humaine obligatoire** : aucune candidature, aucun message, aucun formulaire n'est envoyé par l'application.
+- **Sources autorisées uniquement** : API officielle de France Travail, alertes e-mail, saisie manuelle. Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle ou Free-Work.
+- **Conservation intégrale** : chaque offre et chaque e-mail sont gardés en entier, jamais supprimés.
+- **Tout en local** : l'application tourne dans Docker sur l'ordinateur de son utilisateur.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    n8n["n8n<br/>horaires, collecte, notifications"] -- API JSON --> laravel["Laravel + Filament<br/>données, règles, IA"]
+    laravel -- webhooks --> n8n
+    n8n --> sources["France Travail<br/>Gmail"]
+    laravel --> ia["Claude"]
+    humain(("Emmanuel")) -- valide et envoie lui-même --> laravel
+```
+
+n8n gère les échanges avec l'extérieur ; Laravel garde les données, applique les règles et appelle l'IA ; Filament est le poste de travail. Détails : [architecture technique](DOCS/02-architecture-technique.pdf).
+
+## Installation
+
+Prérequis : Docker Desktop. Puis :
+
+```sh
+git clone <adresse du dépôt> JobBrew && cd JobBrew
+make up      # crée .env, construit l'image, démarre tout
+make user    # crée le compte de connexion
+```
+
+JobBrew répond sur http://127.0.0.1:8460, n8n sur http://127.0.0.1:8461. Pas à pas : [guide d'installation](DOCS/05-guide-installation.pdf).
+
+## Documentation
+
+| Document | Contenu |
+| --- | --- |
+| [01 — Spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf) | Besoins, règles métier, écrans, parcours |
+| [02 — Architecture technique](DOCS/02-architecture-technique.pdf) | Conteneurs, échanges, sécurité, sauvegardes |
+| [03 — Schéma de la base de données](DOCS/03-schema-base-de-donnees.pdf) | Généré depuis les migrations |
+| [04 — README](DOCS/04-readme.pdf) | Ce document |
+| [05 — Guide d'installation](DOCS/05-guide-installation.pdf) | D'une machine vide à la première connexion |
+| [06 — Guide d'utilisation](DOCS/06-guide-utilisation.pdf) | Le travail quotidien |
+| [07 — Journal des décisions](DOCS/07-journal-des-decisions.pdf) | Chaque décision, avec ses alternatives |
+
+Les sources sont en Markdown dans `DOCS/src/` ; `make docs` régénère les PDF.
+
+## Tests
+
+```sh
+make test
+```
+
+Pest pour la logique, et le plugin navigateur de Pest, qui pilote Playwright, pour chaque écran. Aucun appel réseau réel.
+
+## Technologies
+
+PHP 8.5, Laravel 13, Filament 5, MySQL 8.4, Redis, n8n, Docker, Pest, Playwright.

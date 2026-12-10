@@ -8,17 +8,21 @@
 
 Le pilote `claude_code` (étape 5) appelle la CLI officielle Claude Code, installée sans modification dans l'image commune. Il faut choisir comment l'installer.
 
+La documentation officielle (code.claude.com, consultée le 2026-12-10) présente l'installeur natif comme la méthode recommandée. Il accepte un numéro de version et place la CLI dans `~/.local/bin` de l'utilisateur qui l'installe. Le paquet npm reste une méthode prise en charge.
+
 ## Options étudiées
 
-### A. Installeur officiel d'Anthropic, version fixée, mise à jour automatique désactivée (retenue)
+### A. Installeur natif officiel, version fixée, mise à jour automatique désactivée (retenue)
 
-- Avantages : méthode documentée par Anthropic ; image reproductible ; aucun changement de comportement entre deux démarrages.
-- Inconvénients : monter de version demande de reconstruire l'image.
+`curl -fsSL https://claude.ai/install.sh | bash -s 2.1.341`, lancé sous l'utilisateur `app`, avec `DISABLE_AUTOUPDATER=1`.
+
+- Avantages : méthode recommandée par Anthropic ; image reproductible ; aucun changement de comportement entre deux démarrages.
+- Inconvénients : monter de version demande de changer `CLAUDE_CODE_VERSION` dans le Dockerfile et de reconstruire l'image.
 
 ### B. Paquet npm `@anthropic-ai/claude-code`
 
-- Avantages : Node est déjà dans l'image ; version fixée dans une ligne.
-- Inconvénients : Anthropic met désormais en avant son propre installeur (à confirmer dans la documentation au moment d'écrire le Dockerfile).
+- Avantages : Node est déjà dans l'image ; installation pour tous les utilisateurs.
+- Inconvénients : méthode secondaire dans la documentation officielle.
 
 ### C. Dernière version à chaque build, mise à jour automatique active
 
@@ -27,9 +31,9 @@ Le pilote `claude_code` (étape 5) appelle la CLI officielle Claude Code, instal
 
 ## Décision
 
-Option A. La méthode exacte est revérifiée dans la documentation officielle au moment d'écrire le Dockerfile ; cette entrée est mise à jour avec la méthode et la version retenues.
+Option A, avec la version 2.1.341 (sortie le 9 décembre 2026).
 
 ## Conséquences
 
-- `make smoke` vérifie que `claude --version` répond dans le conteneur `queue`.
+- `make smoke` vérifie que `claude --version` répond dans le conteneur `queue`, et un test Pest vérifie que la version est fixée.
 - Retour en arrière facile.

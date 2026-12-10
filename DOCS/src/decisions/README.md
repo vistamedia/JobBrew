@@ -12,7 +12,7 @@ Statuts : **proposée** (Claude Code a décidé seul, à relire), **validée** (
 | [0004](0004-pest-et-son-plugin-navigateur.md) | Pest et son plugin navigateur | Tests navigateur écrits en PHP | Playwright en TypeScript ; Laravel Dusk | validée (cahier des charges) | 1 |
 | [0005](0005-structure-du-depot.md) | Structure du dépôt | Laravel à la racine, `docker/`, `n8n/`, `DOCS/` à côté | Laravel dans `src/` | proposée | 1 |
 | [0006](0006-image-docker-unique-debian.md) | Une seule image Docker, basée sur Debian | Image commune avec Node, Playwright, CLI Claude, non-root | Alpine ; images dev et prod séparées | proposée | 1 |
-| [0007](0007-version-de-php.md) | Version de PHP | PHP 8.5, repli sur 8.4 si besoin | PHP 8.4 ; PHP 8.3 | proposée | 1 |
+| [0007](0007-version-de-php.md) | Version de PHP | PHP 8.5.13 (le repli sur 8.4 n'a pas servi) | PHP 8.4 ; PHP 8.3 | proposée | 1 |
 | [0008](0008-installation-de-la-cli-claude-code.md) | Installation de la CLI Claude Code | Installeur officiel, version fixée, sans mise à jour automatique | Paquet npm ; dernière version à chaque build | proposée | 1 |
 | [0009](0009-versions-des-images-de-services.md) | Versions fixées des images de services | MySQL 8.4 LTS, Redis 8, n8n et Mailpit en version exacte | Étiquettes `latest` ; MySQL 8.0 | proposée | 1 |
 | [0010](0010-un-seul-env-et-profil-dev-pour-mailpit.md) | Un seul `.env`, Mailpit dans le profil `dev` | `.env` commun à Compose et Laravel, `COMPOSE_PROFILES=dev` | `docker-compose.override.yml` ; deux fichiers d'environnement | proposée | 1 |
@@ -27,3 +27,8 @@ Statuts : **proposée** (Claude Code a décidé seul, à relire), **validée** (
 | [0019](0019-ports-sur-l-ordinateur.md) | Ports sur l'ordinateur | 8460 Filament, 8461 n8n, 8462 Mailpit | Garder 8080 et 5678, déplacer les autres projets | validée par Emmanuel | 1 |
 | [0020](0020-prenom-et-criteres-publiables.md) | Prénom et critères de recherche publiables | Publiables ; profil, CV, offres, termes interdits, secrets restent privés | Documents anonymisés | validée par Emmanuel | 1 |
 | [0021](0021-emplacement-du-profil-et-des-cv.md) | Emplacement du profil maître réel et des CV | Déplacés vers `storage/app/private/` au début de l'étape 2 | Laisser dans `DOCS/private/` | validée par Emmanuel | 1 (action à l'étape 2) |
+| [0022](0022-squelette-laravel-allege.md) | Squelette Laravel allégé | Sans `AGENTS.md`, Vite ni page d'accueil ; licence `proprietary` en attendant ton choix | Garder le squelette ; installer Laravel Boost | proposée | 1 |
+| [0023](0023-redis-pour-files-et-cache.md) | Redis pour les files et le cache | Redis avec journal sur disque ; tables `cache`, `jobs`, `password_reset_tokens` retirées | Migrations par défaut ; Redis sans persistance | proposée | 1 |
+| [0024](0024-traductions-francaises.md) | Traductions françaises de Laravel | Laravel Lang en développement, fichiers publiés dans `lang/fr` | `laravel-lang/common` ; traduire à la main | proposée | 1 |
+| [0025](0025-reglages-de-n8n.md) | Réglages de n8n | Télémétrie coupée, cookie adapté au HTTP local, clé de chiffrement dans `.env` | Réglages par défaut ; proxy HTTPS local | proposée | 1 |
+| [0026](0026-organisation-des-tests.md) | Organisation des tests | Suites `Unit`, `Feature`, `Integration`, `Browser` ; groupe `docs` à part | Une seule suite | proposée | 1 |

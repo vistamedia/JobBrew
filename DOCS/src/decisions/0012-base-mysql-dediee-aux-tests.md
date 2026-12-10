@@ -28,4 +28,5 @@ Option A.
 
 ## Conséquences
 
-Retour en arrière facile.
+- Deux garde-fous protègent la base réelle : les tests refusent de démarrer si la base configurée n'est pas `jobbrew_test`, et `docs:schema` ne reconstruit qu'une base dont le nom finit par `_test`.
+- Retour en arrière facile.

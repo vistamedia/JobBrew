@@ -1,5 +1,7 @@
 # Secrets and local configuration: never versioned
 .env
+.env.backup
+.env.production
 .claude/settings.local.json
 
 # Private data (real profile, CVs, private specs) and backups
@@ -7,5 +9,36 @@ storage/app/private/
 backups/
 DOCS/private/
 
-# macOS
+# Dependencies and generated assets
+/vendor
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/public/css/filament
+/public/fonts/filament
+/public/js/filament
+
+# Temporary HTML pages of "make docs"
+/DOCS/src/.build
+
+# Test artifacts (failure screenshots, traces, caches)
+/tests/Browser/Screenshots
+/tests/Browser/Traces
+/vendor/pestphp/pest-plugin-browser/.temp
+/.phpunit.cache
+.phpunit.result.cache
+
+# Laravel runtime files
+/storage/*.key
+/storage/pail
+*.log
+
+# Editors and operating systems
+/.idea
+/.vscode
+/.zed
+/.fleet
+/.nova
 .DS_Store
+Thumbs.db

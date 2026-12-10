@@ -26,8 +26,9 @@ Le cahier des charges demande PHP 8.3 ou plus.
 
 ## Décision
 
-Option A, avec repli sur 8.4 si Composer refuse une dépendance ; le cas échéant, cette entrée est mise à jour.
+Option A : PHP 8.5.13. Toutes les dépendances l'acceptent (Laravel 13, Filament 5, Pest 5) ; le repli sur 8.4 n'a pas été nécessaire.
 
 ## Conséquences
 
-Retour en arrière facile : une ligne du Dockerfile.
+- `composer.json` exige PHP 8.5 ou plus.
+- Retour en arrière facile : une ligne du Dockerfile et une de `composer.json`.

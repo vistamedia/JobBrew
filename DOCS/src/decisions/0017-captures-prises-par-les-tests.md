@@ -24,7 +24,7 @@ Lancés par `make docs` ; à partir de l'étape 2, la base de test est remplie p
 
 ## Décision
 
-Option A.
+Option A. Les captures sont copiées dans `DOCS/src/images/`, d'où les guides et le README les affichent.
 
 ## Conséquences
 

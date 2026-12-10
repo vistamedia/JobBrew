@@ -1,0 +1,174 @@
+# JobBrew: the whole system, started by "make up" (or "docker compose up -d").
+#
+# Every port is bound to 127.0.0.1 only (decision 0019). Containers talk to each
+# other on the internal network: n8n calls http://web/api/..., Laravel calls
+# http://n8n:5678/webhook/...
+# Configuration comes from .env, shared with Laravel (decision 0010).
+
+name: jobbrew
+
+# Shared settings of the app, queue and scheduler containers (same image, decision 0006).
+x-laravel: &laravel
+  build:
+    context: docker/app
+    args:
+      UID: ${APP_UID:-1000}
+      GID: ${APP_GID:-1000}
+  image: jobbrew-app:local
+  restart: unless-stopped
+  volumes:
+    - .:/var/www/html
+    - n8n_data:/n8n-data:ro
+
+services:
+  app:
+    <<: *laravel
+    environment:
+      CONTAINER_ROLE: app
+      TZ: ${TZ:-Europe/Paris}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Written by the entrypoint once dependencies, migrations and assets are ready (decision 0011).
+      test: ["CMD", "test", "-f", "/tmp/jobbrew-ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15m
+      start_interval: 2s
+
+  queue:
+    <<: *laravel
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--max-time=3600"]
+    environment:
+      CONTAINER_ROLE: queue
+      TZ: ${TZ:-Europe/Paris}
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *laravel
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      CONTAINER_ROLE: scheduler
+      TZ: ${TZ:-Europe/Paris}
+    depends_on:
+      app:
+        condition: service_healthy
+
+  web:
+    image: nginx:1.30.9-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8460}:80"
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - ./public:/var/www/html/public:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/up || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+  db:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-jobbrew}
+      MYSQL_USER: ${DB_USERNAME:-jobbrew}
+      MYSQL_PASSWORD: '${DB_PASSWORD:?DB_PASSWORD is empty, run make up to create .env}'
+      MYSQL_ROOT_PASSWORD: '${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is empty, run make up to create .env}'
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - db_data:/var/lib/mysql
+      # Creates the test database on first start (decision 0012).
+      - ./docker/mysql/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 2m
+      start_interval: 2s
+
+  redis:
+    image: redis:8.12.2-alpine
+    restart: unless-stopped
+    # Append-only file: queued jobs survive a restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.5.6
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${N8N_PORT:-8461}:5678"
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      GENERIC_TIMEZONE: ${TZ:-Europe/Paris}
+      # Encrypts the credentials stored by n8n (France Travail, Google). Keep it with the backups.
+      N8N_ENCRYPTION_KEY: '${N8N_ENCRYPTION_KEY:?N8N_ENCRYPTION_KEY is empty, run make up to create .env}'
+      N8N_EDITOR_BASE_URL: http://127.0.0.1:${N8N_PORT:-8461}/
+      # Served over plain HTTP on 127.0.0.1 only.
+      N8N_SECURE_COOKIE: "false"
+      # No usage data sent to n8n.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      # Exported workflows, imported at first start (step 4).
+      - ./n8n/workflows:/workflows:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:5678/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 2m
+      start_interval: 2s
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    # Development only: started when COMPOSE_PROFILES contains "dev" (decision 0010).
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8462}:8025"
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+volumes:
+  db_data:
+  n8n_data:
+  redis_data:
