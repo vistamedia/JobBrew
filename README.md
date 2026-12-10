@@ -4,9 +4,9 @@ Assistant de recherche d'emploi : JobBrew surveille les offres ciblées plusieur
 
 > **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. n8n fetches job offers from the official France Travail API and from job-alert e-mails, Laravel stores them in full, deduplicates and filters them, asks Claude for an analysis, and prepares cover-letter drafts. A human validates and sends every application: the app never sends anything, and never scrapes job sites.
 
-**État : étape 2 sur 8 livrée** (socle Docker, connexion, modèle de données, profil maître avec son historique). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
+**État : étape 3 sur 8 livrée** (socle Docker, connexion, profil maître avec son historique, ingestion des offres : API pour n8n, conservation intégrale, dédoublonnage, republications, filtres rédhibitoires, lecture des alertes LinkedIn et Free-Work, écrans des offres). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
 
-![Compétences du profil maître, sur les données de démonstration](DOCS/src/images/profil-competences.png)
+![Liste des offres, sur les données de démonstration](DOCS/src/images/offres-liste.png)
 
 ## Le problème
 

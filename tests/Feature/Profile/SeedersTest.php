@@ -3,8 +3,10 @@
 use App\Enums\ApplicationStatus;
 use App\Enums\SightingKind;
 use App\Enums\Verdict;
+use App\Models\AlertEmail;
 use App\Models\Application;
 use App\Models\Offer;
+use App\Models\OfferPayload;
 use App\Models\OfferSighting;
 use App\Models\OfferText;
 use App\Models\Skill;
@@ -46,6 +48,11 @@ it('loads the fictional demonstration into an empty database', function () {
         ->and(OfferSighting::where('kind', SightingKind::Repost)->count())->toBe(3)
         ->and(OfferSighting::where('kind', SightingKind::Duplicate)->count())->toBe(1)
         ->and(Application::count())->toBe(2)
+        ->and(AlertEmail::count())->toBe(3)
+        ->and(AlertEmail::whereNull('parsed_at')->count())->toBe(1)
+        ->and(OfferPayload::count())->toBe(5)
+        ->and(Offer::whereNotNull('raw_payload')->count())->toBe(5)
+        ->and(Offer::whereNotNull('alert_email_id')->count())->toBe(3)
         ->and(Storage::disk('local')->allFiles('cv/demo'))->toHaveCount(3);
 
     $sent = Application::where('status', ApplicationStatus::Sent)->sole();

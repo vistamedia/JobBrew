@@ -31,7 +31,7 @@
         "locations": [
             { "label": "Lyon", "city": "Lyon", "postcode": "69001", "radius_km": 20, "note": "Trajets en transports en commun" },
             { "label": "Grenoble", "city": "Grenoble", "postcode": "38000", "radius_km": 10, "note": "Possible avec deux jours de télétravail" },
-            { "label": "Télétravail complet", "note": "Partout en France" }
+            { "label": "Télétravail complet", "remote": "full", "note": "Partout en France" }
         ],
         "contracts": {
             "preferred": ["CDI"],

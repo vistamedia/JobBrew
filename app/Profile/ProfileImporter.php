@@ -3,6 +3,7 @@
 namespace App\Profile;
 
 use App\Enums\SkillLevel;
+use App\Ingestion\Filters\ExclusionFilterDefaults;
 use App\Models\CvVersion;
 use App\Models\Experience;
 use App\Models\ProfileSetting;
@@ -130,7 +131,12 @@ final class ProfileImporter
         foreach ($data['settings'] as $key => $value) {
             ProfileSetting::query()->create([
                 'key' => $key,
-                'value' => $key === 'verdict_rules' ? $this->verdictRules($value) : $value,
+                'value' => match ($key) {
+                    'verdict_rules' => $this->verdictRules($value),
+                    // Keywords and exceptions the filters need, when the file has none (decision 0038).
+                    'exclusion_filters' => is_array($value) ? ExclusionFilterDefaults::complete($value) : $value,
+                    default => $value,
+                },
             ]);
         }
 

@@ -8,11 +8,23 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One run of the robot (step 4).
+ * One run of the robot (step 4). The ingestion attaches its errors to the run
+ * that sent the data, when n8n gives its identifier (step 3).
  */
 #[Fillable(['trigger', 'started_at', 'finished_at', 'status', 'since', 'counts', 'errors'])]
 class Run extends Model
 {
+    /**
+     * Adds an error to the run, with its date and context.
+     */
+    public function recordError(string $context, string $message): void
+    {
+        $errors = $this->errors ?? [];
+        $errors[] = ['at' => now()->toIso8601String(), 'context' => $context, 'message' => $message];
+
+        $this->update(['errors' => $errors]);
+    }
+
     protected function casts(): array
     {
         return [

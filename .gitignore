@@ -8,6 +8,7 @@
 storage/app/private/
 backups/
 DOCS/private/
+tests/fixtures/emails/private/
 
 # Dependencies and generated assets
 /vendor

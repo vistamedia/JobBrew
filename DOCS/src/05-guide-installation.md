@@ -79,13 +79,15 @@ make seed-profile
 
 La commande affiche le nombre de compétences, d'expériences, de réglages et de versions du CV importés, et signale un CV introuvable. Elle ne s'exécute qu'une fois : ensuite, le profil se modifie dans JobBrew (menu « Profil maître »), qui garde chaque version précédente.
 
+À l'import, chaque filtre rédhibitoire du profil qui n'a pas de mots-clés reçoit ceux de `database/data/exclusion-filter-defaults.json`. Ils se règlent ensuite dans « Critères et textes », onglet « Filtres et verdicts ». Un profil déjà importé avant l'étape 3 les reçoit au démarrage suivant, par une migration.
+
 **Pour essayer sans profil réel**, dans une base vide :
 
 ```sh
 make seed-demo
 ```
 
-Elle charge le profil fictif de Camille Laurent, huit offres d'entreprises fictives et deux candidatures. Elle refuse une base qui contient déjà un profil ou des offres : la démonstration ne se mélange jamais aux vraies données.
+Elle charge le profil fictif de Camille Laurent, huit offres d'entreprises fictives, trois e-mails d'alerte fictifs et deux candidatures. Elle refuse une base qui contient déjà un profil ou des offres : la démonstration ne se mélange jamais aux vraies données.
 
 ## 6. Créer le compte n8n
 

@@ -1,5 +1,8 @@
 * text=auto eol=lf
 
+# Test e-mails are kept byte for byte, CRLF line endings included.
+*.eml -text
+
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html

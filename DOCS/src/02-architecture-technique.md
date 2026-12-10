@@ -96,7 +96,7 @@ Un seul fichier `.env`, jamais versionné, est lu par Docker Compose et par Lara
 | `APP_KEY` | Clé de chiffrement de Laravel (générée) |
 | `DB_PASSWORD`, `DB_ROOT_PASSWORD` | Mots de passe MySQL (générés) |
 | `N8N_ENCRYPTION_KEY` | Chiffre les identifiants stockés par n8n (générée) |
-| `N8N_API_TOKEN` | Jeton que n8n présente à l'API de Laravel (généré, étape 3) |
+| `N8N_API_TOKEN` | Jeton que n8n présente à l'API de Laravel (généré) |
 | `N8N_WEBHOOK_SECRET` | En-tête secret que Laravel envoie aux webhooks n8n (généré, étape 4) |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Jeton de l'abonnement Claude, produit par `claude setup-token` (étape 5) |
 | `ANTHROPIC_API_KEY` | Clé d'API, pour le pilote `anthropic_api` (étape 5) |
@@ -116,6 +116,7 @@ flowchart LR
     end
     subgraph Veille
         sources[sources] --> offers[offers]
+        offer_payloads[offer_payloads] --> offers
         alert_emails[alert_emails] --> offers
         offers --> offer_texts[offer_texts]
         offers --> offer_sightings[offer_sightings]
@@ -134,32 +135,84 @@ flowchart LR
 
 - Statuts, verdicts et types sont des enums PHP : valeurs anglaises en base, libellés français dans Filament (décision 0031).
 - Les cinq sources (France Travail, alertes LinkedIn, Welcome to the Jungle et Free-Work, saisie manuelle) sont insérées par la migration (décision 0032).
-- La réponse brute de France Travail est gardée en texte, octet pour octet : une colonne JSON de MySQL réordonnerait ses clés (décision 0033).
+- La réponse brute de France Travail est gardée en texte, octet pour octet : une colonne JSON de MySQL réordonnerait ses clés (décision 0033). Chaque offre reçue a sa ligne dans `offer_payloads` (décision 0037).
+- Les seuils de republication et d'offre recyclée sont dans `settings` (décision 0040).
 - Rien n'est supprimé côté offres : écarter une offre l'archive.
 
 ## Profil maître
 
 - **Import.** `make seed-profile` charge `storage/app/private/profile.json`, un fichier jamais versionné, par le service `ProfileImporter`. L'import se fait une fois ; ensuite, le profil se modifie dans Filament (décision 0027). Chaque clé du fichier est conservée : les réglages deviennent des lignes de `profile_settings` (décision 0028).
 - **Historique.** Chaque modification ou suppression d'une compétence, d'une expérience, d'un réglage ou d'une version du CV garde la version précédente dans `profile_revisions`. L'écran « Historique » compare avant et après, et restaure (décision 0029).
-- **Démonstration.** `make seed-demo` charge, dans une base vide uniquement, un profil fictif, huit offres d'entreprises fictives et trois CV PDF fictifs, par le même service d'import (décision 0030). Les captures de la documentation sont prises sur ces données.
+- **Démonstration.** `make seed-demo` charge, dans une base vide uniquement, un profil fictif, huit offres d'entreprises fictives, trois e-mails d'alerte fictifs et trois CV PDF fictifs, par le même service d'import (décision 0030). Les captures de la documentation sont prises sur ces données.
 
-## Échanges entre n8n et Laravel (étapes 3 et 4)
+## Échanges entre n8n et Laravel
 
 n8n et Laravel se parlent par une petite API JSON authentifiée, dans les deux sens. Chaque appel peut être rejoué sans créer de doublon.
 
-| Point d'accès | Appelé par | Rôle |
-| --- | --- | --- |
-| `GET /api/schedule/should-run` | n8n, toutes les 30 min | Indique s'il faut passer, avec la date du dernier passage réussi |
-| `GET /api/search-queries` | n8n | Recherches France Travail actives |
-| `POST /api/offers/ingest` | n8n | Lot d'offres France Travail brutes ; idempotent par identifiant |
-| `POST /api/alerts/ingest` | n8n | E-mails d'alerte bruts ; idempotent par identifiant de message |
-| `POST /api/runs/{id}/finish` | n8n | Bilan du passage |
-| Webhook n8n `run-now` | Laravel | Lance un passage immédiat |
-| Webhook n8n `notify` | Laravel | Envoie une alerte, un résumé ou des relances |
+| Point d'accès | Appelé par | Rôle | Étape |
+| --- | --- | --- | --- |
+| `POST /api/offers/ingest` | n8n | Une réponse de recherche France Travail, telle quelle | 3 |
+| `POST /api/alerts/ingest` | n8n | Un e-mail d'alerte du libellé Gmail « Offres » | 3 |
+| `GET /api/schedule/should-run` | n8n, toutes les 30 min | Indique s'il faut passer, avec la date du dernier passage réussi | 4 |
+| `GET /api/search-queries` | n8n | Recherches France Travail actives | 4 |
+| `POST /api/runs/{id}/finish` | n8n | Bilan du passage | 4 |
+| Webhook n8n `run-now` | Laravel | Lance un passage immédiat | 4 |
+| Webhook n8n `notify` | Laravel | Envoie une alerte, un résumé ou des relances | 6 |
 
-- n8n vers Laravel : jeton `Bearer` (`N8N_API_TOKEN`). Laravel vers n8n : en-tête secret (`N8N_WEBHOOK_SECRET`).
-- Laravel enregistre les données brutes, répond tout de suite, puis traite en file d'attente.
-- Les workflows n8n sont exportés en JSON dans `n8n/workflows/`, sans identifiants.
+- n8n vers Laravel : jeton `Bearer` (`N8N_API_TOKEN`), comparé en temps constant ; sans jeton configuré, l'API refuse tout (401). Laravel vers n8n : en-tête secret (`N8N_WEBHOOK_SECRET`).
+- Ce qui arrive sur `/api/*` n'est ni rogné ni transformé : les middlewares `TrimStrings` et `ConvertEmptyStringsToNull` y sont coupés.
+- Une erreur de validation ou de traitement s'ajoute au journal d'erreurs du passage nommé par `run_id`, s'il existe.
+- Les workflows n8n sont exportés en JSON dans `n8n/workflows/`, sans identifiants (étape 4).
+
+### Offres France Travail
+
+n8n reçoit la réponse de France Travail en texte (nœud HTTP, réponse « Text ») et la transmet sans la décoder (décision 0037) :
+
+```text
+{"run_id": 12, "response": "{\"resultats\": [{\"id\": \"201ABCD\", ...}], \"filtresPossibles\": [...]}"}
+```
+
+Laravel découpe la liste `resultats` sans la décoder : chaque offre est un morceau exact de la réponse, rangé dans `offer_payloads`. Une offre déjà reçue avec les mêmes octets n'est pas stockée de nouveau. La réponse est immédiate :
+
+```text
+HTTP 202  {"received": 3, "stored": 1, "already_received": 2}
+```
+
+Une chaîne vide (HTTP 204 de France Travail, aucun résultat) est acceptée. Un corps qui n'est pas une réponse de recherche est refusé (422).
+
+### E-mails d'alerte
+
+Un e-mail par requête, tel que le nœud Gmail de n8n le lit (décision 0041) :
+
+```text
+{"run_id": 12, "message_id": "1a25d12315c7e4da", "sender": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+ "subject": "...", "received_at": "2026-12-10T08:59:37+01:00", "headers": {...}, "html": "...", "text": "..."}
+```
+
+`message_id` est l'identifiant Gmail, unique : à la première réception, réponse 202 ; ensuite, 200 avec `"already_received": true`, sans rien stocker de nouveau.
+
+### Traitement
+
+```mermaid
+sequenceDiagram
+    participant N as n8n
+    participant A as API (app)
+    participant Q as File Redis (queue)
+    participant D as MySQL
+    N->>A: POST /api/offers/ingest ou /api/alerts/ingest
+    A->>D: données brutes (offer_payloads, alert_emails)
+    A-->>N: 202, tout de suite
+    A->>Q: ProcessOfferPayload, ProcessAlertEmail
+    Q->>D: analyseur d'alerte, normalisation, dédoublonnage, filtres
+```
+
+1. **Lecture.** Une offre France Travail est lue champ par champ (`App\Ingestion\FranceTravail\FranceTravailOffer`). Un e-mail passe par l'analyseur de sa plateforme, choisi au domaine de l'expéditeur (`LinkedinAlertParser`, `FreeworkAlertParser`, décision 0042). Sans analyseur, l'e-mail attend le repli IA (étape 5).
+2. **Normalisation** (`App\Ingestion\Normalization`) : URL canonique sans paramètres de suivi, salaire annuel brut minimum et maximum, commune et coordonnées, empreinte.
+3. **Dédoublonnage** (`OfferIngestor`, décision 0040) : identifiant à la source, URL canonique, empreinte, puis texte presque identique (coefficient de Dice sur les paires de mots, seuil dans `settings`). Une offre connue reçoit une apparition (doublon ou republication) et ce qui lui manquait ; un nouveau texte s'ajoute à `offer_texts` sans remplacer l'ancien.
+4. **Filtres** (`App\Ingestion\Filters`, décision 0038) : six filtres, dans l'ordre du cahier, avec les mots-clés du profil maître. Le filtre de lieu situe les communes grâce à `database/data/geo/communes.csv.gz`, données publiques de l'État lues sans réseau (décision 0039).
+5. **Verdict provisoire** : « Non » avec la règle en cause, « À compléter » pour un extrait, ou rien pour une offre complète qui attend l'analyse (étape 5).
+
+Les tâches font trois essais. Les rejouer ne change rien : l'offre est retrouvée par son identifiant.
 
 ## Pilotes d'IA (étape 5)
 
@@ -176,7 +229,7 @@ Les tests utilisent un faux client, sans réseau. Chaque appel est journalisé a
 - Un seul compte Filament, créé par `make user` avec un mot de passe d'au moins 12 caractères (majuscules, minuscules, chiffres) ; ni inscription ni réinitialisation par e-mail (décision 0014).
 - Secrets dans `.env`, générés au premier lancement. Identifiants France Travail et Google stockés chiffrés dans n8n.
 - n8n n'envoie aucune donnée d'usage à son éditeur (télémétrie désactivée).
-- Hors du dépôt Git : `.env`, `storage/app/private/` (profil maître et CV), `backups/`, `DOCS/private/`.
+- Hors du dépôt Git : `.env`, `storage/app/private/` (profil maître et CV), `backups/`, `DOCS/private/`, `tests/fixtures/emails/private/` (e-mails d'alerte réels).
 
 ## Sauvegardes
 
@@ -190,6 +243,7 @@ Le conteneur `scheduler` la lance chaque nuit à 3 h, et rattrape à la demi-heu
 
 ## Tests et documentation
 
-- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions.
+- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions, API d'ingestion, chaque filtre, analyseurs d'alertes.
+- Les analyseurs se testent sur des copies anonymisées d'e-mails réels (`tests/fixtures/emails/`, décision 0036) ; les originaux restent dans un dossier ignoré par Git.
 - Tests navigateur avec le plugin de Pest, qui pilote le Chromium de Playwright : chaque écran et chaque parcours, sans erreur JavaScript.
 - `make docs` régénère le document 03 depuis la base de test (décision 0016), prend les captures d'écran (décision 0017) et produit les 7 PDF (décision 0015).

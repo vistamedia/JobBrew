@@ -1,0 +1,95 @@
+{
+  "resultats": [
+    {
+      "id": "DEMO1001",
+      "intitule": "Développeur PHP Laravel (H/F)",
+      "description": "Verdanix édite un logiciel de gestion pour les cabinets de kinésithérapie. Au sein d'une équipe de quatre développeurs, vous ferez évoluer notre application Laravel et son back-office Filament.\n\nMissions :\n- développer de nouvelles fonctionnalités, de la base de données à l'interface ;\n- écrire les tests automatisés (Pest) ;\n- participer aux revues de code et aux démonstrations auprès de nos clients.\n\nProfil : cinq ans d'expérience au moins sur PHP et Laravel, bonne maîtrise de MySQL.",
+      "dateCreation": "2026-12-08T14:03:12.000Z",
+      "dateActualisation": "2026-12-09T08:11:40.000Z",
+      "lieuTravail": {
+        "libelle": "69 - Lyon 3e",
+        "latitude": 45.7597,
+        "longitude": 4.8422,
+        "codePostal": "69003",
+        "commune": "69383"
+      },
+      "romeCode": "M1805",
+      "romeLibelle": "Études et développement informatique",
+      "entreprise": {
+        "nom": "Verdanix",
+        "entrepriseAdaptee": false
+      },
+      "typeContrat": "CDI",
+      "typeContratLibelle": "Contrat à durée indéterminée",
+      "natureContrat": "Contrat travail",
+      "experienceExige": "E",
+      "experienceLibelle": "5 An(s)",
+      "salaire": {
+        "libelle": "Annuel de 45000.0 Euros à 52000.0 Euros sur 12 mois"
+      },
+      "dureeTravailLibelle": "35H Horaires normaux",
+      "dureeTravailLibelleConverti": "Temps plein",
+      "alternance": false,
+      "nombrePostes": 1,
+      "origineOffre": {
+        "origine": "1",
+        "urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/DEMO1001"
+      }
+    },
+    {
+      "id": "DEMO1002",
+      "intitule": "Lead développeur PHP (H/F)",
+      "description": "Taranis Data collecte et met en forme des données énergétiques pour les collectivités. Encadrement d'une équipe de six développeurs PHP à Villeurbanne.\r\nStack : PHP 8, Laravel, PostgreSQL, Vue.js. Candidature sur https:\/\/www.partenaire.example.com\/offres\/88412",
+      "dateCreation": "2026-12-07T09:30:00.000Z",
+      "lieuTravail": {
+        "libelle": "69 - Villeurbanne",
+        "latitude": 45.7707,
+        "longitude": 4.8803
+      },
+      "entreprise": {
+        "nom": "Taranis Data"
+      },
+      "typeContrat": "CDI",
+      "salaire": {
+        "libelle": "Annuel de 55000.0 Euros à 62000.0 Euros"
+      },
+      "alternance": false,
+      "origineOffre": {
+        "origine": "2",
+        "urlOrigine": "https:\/\/www.partenaire.example.com\/offres\/88412",
+        "partenaires": [
+          {
+            "nom": "PARTENAIRE DEMO",
+            "url": "https:\/\/www.partenaire.example.com\/offres\/88412"
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEMO1003",
+      "intitule": "Développeur web en alternance (H/F)",
+      "description": "Sablier Numérique accueille un alternant pour développer des sites WordPress et Laravel, au rythme d'une semaine sur deux.",
+      "dateCreation": "2026-12-09T07:00:00.000Z",
+      "lieuTravail": {
+        "libelle": "69 - Écully",
+        "latitude": 45.7746,
+        "longitude": 4.7766
+      },
+      "entreprise": {
+        "nom": "Sablier Numérique"
+      },
+      "typeContrat": "CDD",
+      "natureContrat": "Contrat apprentissage",
+      "alternance": true
+    }
+  ],
+  "filtresPossibles": [
+    {
+      "filtre": "typeContrat",
+      "agregation": [
+        { "valeurPossible": "CDI", "nbResultats": 2 },
+        { "valeurPossible": "CDD", "nbResultats": 1 }
+      ]
+    }
+  ]
+}

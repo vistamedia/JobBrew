@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\SkillLevel;
+use App\Ingestion\Filters\ExclusionFilterDefaults;
 use App\Models\CvVersion;
 use App\Models\Experience;
 use App\Models\ProfileSetting;
@@ -42,7 +43,9 @@ it('keeps every setting, plus identity, pending items and the file metadata', fu
 
     // MySQL JSON columns reorder object keys: compare contents, not key order.
     foreach ($data['settings'] as $key => $value) {
-        if ($key !== 'verdict_rules') {
+        if ($key === 'exclusion_filters') {
+            expect(ProfileSetting::valueOf($key))->toEqual(ExclusionFilterDefaults::complete($value));
+        } elseif ($key !== 'verdict_rules') {
             expect(ProfileSetting::valueOf($key))->toEqual($value);
         }
     }
@@ -55,6 +58,18 @@ it('keeps every setting, plus identity, pending items and the file metadata', fu
             'notice' => $data['notice'],
         ])
         ->and(ProfileSetting::count())->toBe(count($data['settings']) + 3);
+});
+
+it('gives each exclusion filter its default keywords, rule text untouched', function () {
+    $data = demoProfile();
+
+    app(ProfileImporter::class)->import($data);
+    $filters = collect(ProfileSetting::valueOf('exclusion_filters'))->keyBy('key');
+
+    expect($filters['infrastructure']['rule'])->toBe($data['settings']['exclusion_filters'][0]['rule'])
+        ->and($filters['infrastructure']['keywords'])->toContain('devops')
+        ->and($filters['non_php_stack']['exceptions'])->toContain('php')
+        ->and($filters['salary']['keywords'])->toBe([]);
 });
 
 it('stores the verdict rules under English keys', function () {

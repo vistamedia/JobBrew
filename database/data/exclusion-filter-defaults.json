@@ -1,0 +1,44 @@
+{
+    "notice": "Default parameters of the exclusion filters (decision 0038). They are copied once into the master profile, next to each filter rule, then changed in Filament: \"Profil maître\" > \"Critères et textes\" > \"Filtres et verdicts\". Keywords are compared without case, accents or punctuation, as whole words.",
+    "filters": {
+        "infrastructure": {
+            "keywords": [
+                "devops", "dev ops", "sre", "site reliability", "infrastructure", "ingénieur système", "ingénieur systèmes",
+                "administrateur système", "administrateur systèmes", "administrateur réseau", "administrateur réseaux",
+                "ingénieur réseau", "ingénieur réseaux", "technicien réseau", "technicien réseaux", "sysadmin", "admin sys",
+                "ingénieur cloud", "cloud engineer", "cloud ops", "ingénieur de production", "ingénieur d'exploitation"
+            ],
+            "exceptions": []
+        },
+        "non_php_stack": {
+            "keywords": [
+                "java", ".net", "dotnet", "c#", "python", "go", "golang", "ruby", "rails", "node.js", "nodejs", "javascript",
+                "typescript", "c++", "kotlin", "scala", "rust", "elixir", "swift", "flutter", "salesforce", "sap", "abap",
+                "cobol", "windev", "delphi", "powerbuilder"
+            ],
+            "exceptions": ["php", "laravel", "symfony", "joomla", "drupal", "wordpress", "magento", "prestashop"]
+        },
+        "unmastered_framework": {
+            "keywords": ["symfony", "react", "vue", "vue.js", "angular"],
+            "exceptions": []
+        },
+        "contract": {
+            "keywords": [
+                "freelance", "free-lance", "indépendant", "portage", "portage salarial", "stage", "stagiaire", "internship",
+                "alternance", "alternant", "apprentissage", "apprenti", "contrat de professionnalisation", "contrat pro"
+            ],
+            "exceptions": []
+        },
+        "location": {
+            "keywords": [
+                "télétravail complet", "télétravail total", "100% télétravail", "100 % télétravail", "full remote",
+                "fully remote", "100% remote", "remote"
+            ],
+            "exceptions": []
+        },
+        "salary": {
+            "keywords": [],
+            "exceptions": []
+        }
+    }
+}

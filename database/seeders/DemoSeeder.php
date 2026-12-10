@@ -8,14 +8,21 @@ use App\Enums\OfferTextSource;
 use App\Enums\SightingKind;
 use App\Enums\SourceType;
 use App\Enums\Verdict;
+use App\Ingestion\Geo\Communes;
+use App\Ingestion\Normalization\Fingerprint;
+use App\Ingestion\Normalization\Text;
+use App\Ingestion\Normalization\UrlCanonicalizer;
+use App\Models\AlertEmail;
 use App\Models\Application;
 use App\Models\CvVersion;
 use App\Models\Offer;
+use App\Models\OfferPayload;
 use App\Models\OfferSighting;
 use App\Models\OfferText;
 use App\Models\ProfileSetting;
 use App\Models\Source;
 use App\Profile\ProfileImporter;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -23,10 +30,12 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Fictional profile, companies and offers for the demonstration and the
- * screenshots ("make seed-demo", decision 0030).
+ * Fictional profile, companies, offers and alert e-mails for the demonstration
+ * and the screenshots ("make seed-demo", decision 0030).
  *
- * Loads only into an empty database, so it never mixes with real data.
+ * Loads only into an empty database, so it never mixes with real data. The
+ * verdicts and scores stand for the analysis of step 5; links, fingerprints and
+ * places go through the same normalisation as the real offers.
  */
 class DemoSeeder extends Seeder
 {
@@ -41,12 +50,13 @@ class DemoSeeder extends Seeder
         DB::transaction(function () use ($importer): void {
             $this->copyDemoCvFiles();
             $importer->importFile((string) config('jobbrew.profile.demo_path'));
-            $this->seedOffers();
+            $this->seedOffers($this->seedAlertEmails());
         });
 
         $this->command?->info(sprintf(
-            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d candidatures.',
+            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d e-mails d\'alerte, %d candidatures.',
             Offer::query()->count(),
+            AlertEmail::query()->count(),
             Application::query()->count(),
         ));
     }
@@ -58,26 +68,64 @@ class DemoSeeder extends Seeder
         }
     }
 
-    private function seedOffers(): void
+    /**
+     * Fictional alert e-mails, stored as n8n sends them (database/data/demo-alerts.json).
+     *
+     * @return array<string, int> Alert e-mail identifiers by key.
+     */
+    private function seedAlertEmails(): array
+    {
+        $emails = json_decode(File::get(database_path('data/demo-alerts.json')), true, flags: JSON_THROW_ON_ERROR);
+        $ids = [];
+
+        foreach ($emails as $data) {
+            $receivedAt = now()->subDays($data['received_days_ago'])->setTime(7, 10);
+
+            $ids[$data['key']] = AlertEmail::query()->create([
+                'message_id' => $data['message_id'],
+                'sender' => $data['sender'],
+                'subject' => $data['subject'],
+                'received_at' => $receivedAt,
+                'headers' => $data['headers'],
+                'body_html' => $data['html'],
+                'body_text' => $data['text'],
+                'parsed_at' => $data['parser'] === null ? null : $receivedAt->copy()->addMinutes(2),
+                'parser' => $data['parser'],
+                'offers_found' => $data['offers_found'],
+            ])->id;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param  array<string, int>  $alertEmails
+     */
+    private function seedOffers(array $alertEmails): void
     {
         $offers = json_decode(File::get(database_path('data/demo-offers.json')), true, flags: JSON_THROW_ON_ERROR);
         $sources = Source::query()->get()->keyBy(fn (Source $source): string => $source->type->value);
+        $communes = app(Communes::class);
 
         foreach ($offers as $data) {
             $source = $sources[$data['source']];
             $publishedAt = now()->subDays($data['published_days_ago'])->setTime(8, 30);
             $firstSeenAt = now()->subDays($data['first_seen_days_ago'] ?? $data['published_days_ago'])->setTime(8, 30);
             $completeness = OfferCompleteness::from($data['completeness']);
+            $commune = $communes->locate($data['location']);
+            $rawPayload = $source->type === SourceType::FranceTravail ? $this->franceTravailPayload($data, $publishedAt) : null;
 
             $offer = Offer::query()->create([
                 'source_id' => $source->id,
                 'external_id' => $data['external_id'],
                 'url' => $data['url'],
-                'canonical_url' => $data['url'],
-                'fingerprint' => hash('sha256', mb_strtolower("{$data['company']}|{$data['title']}|{$data['location']}")),
+                'canonical_url' => UrlCanonicalizer::canonical($data['url']),
+                'fingerprint' => Fingerprint::of($data['company'], $data['title'], $commune?->insee ?? Text::fold($data['location'])),
                 'title' => $data['title'],
                 'company' => $data['company'],
                 'location' => $data['location'],
+                'latitude' => $commune?->latitude,
+                'longitude' => $commune?->longitude,
                 'contract_type' => $data['contract_type'],
                 'remote' => $data['remote'],
                 'salary_text' => $data['salary_text'],
@@ -85,6 +133,8 @@ class DemoSeeder extends Seeder
                 'salary_max' => $data['salary_max'] ?? null,
                 'description' => $data['text'] ?? null,
                 'excerpt' => $data['excerpt'] ?? null,
+                'raw_payload' => $rawPayload,
+                'alert_email_id' => isset($data['alert']) ? $alertEmails[$data['alert']] : null,
                 'published_at' => $publishedAt,
                 'fetched_at' => $publishedAt->copy()->addHours(2),
                 'first_seen_at' => $firstSeenAt,
@@ -95,6 +145,18 @@ class DemoSeeder extends Seeder
                 'verdict_reason' => $data['verdict_reason'],
                 'score' => $data['score'],
             ]);
+
+            if ($rawPayload !== null) {
+                OfferPayload::query()->create([
+                    'source_id' => $source->id,
+                    'external_id' => $data['external_id'],
+                    'payload' => $rawPayload,
+                    'payload_hash' => hash('sha256', $rawPayload),
+                    'offer_id' => $offer->id,
+                    'received_at' => $publishedAt->copy()->addHours(2),
+                    'processed_at' => $publishedAt->copy()->addHours(2),
+                ]);
+            }
 
             if ($completeness === OfferCompleteness::Full) {
                 OfferText::query()->create([
@@ -111,6 +173,7 @@ class DemoSeeder extends Seeder
                     'source_id' => $sources[$duplicate['source']]->id,
                     'external_id' => $duplicate['external_id'],
                     'url' => $duplicate['url'],
+                    'canonical_url' => UrlCanonicalizer::canonical($duplicate['url']),
                     'kind' => SightingKind::Duplicate,
                     'published_at' => $publishedAt,
                     'seen_at' => now()->subDays($duplicate['days_ago'])->setTime(10, 30),
@@ -123,6 +186,7 @@ class DemoSeeder extends Seeder
                     'source_id' => $source->id,
                     'external_id' => $repost['external_id'],
                     'url' => $data['url'],
+                    'canonical_url' => UrlCanonicalizer::canonical($data['url']),
                     'kind' => SightingKind::Repost,
                     'published_at' => now()->subDays($repost['days_ago'])->setTime(8, 30),
                     'seen_at' => now()->subDays($repost['days_ago'])->setTime(10, 30),
@@ -133,6 +197,27 @@ class DemoSeeder extends Seeder
                 $this->seedApplication($offer, $data['application']);
             }
         }
+    }
+
+    /**
+     * A fictional France Travail payload, shaped like the API's, for the
+     * "Réponse d'origine" section of the offer page.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function franceTravailPayload(array $data, CarbonInterface $publishedAt): string
+    {
+        return json_encode(array_filter([
+            'id' => $data['external_id'],
+            'intitule' => $data['title'],
+            'description' => $data['text'] ?? null,
+            'dateCreation' => $publishedAt->copy()->utc()->format('Y-m-d\\TH:i:s.v\\Z'),
+            'lieuTravail' => ['libelle' => $data['location']],
+            'entreprise' => ['nom' => $data['company']],
+            'typeContrat' => $data['contract_type'],
+            'salaire' => $data['salary_text'] === null ? null : ['libelle' => $data['salary_text']],
+            'origineOffre' => ['origine' => '1', 'urlOrigine' => $data['url']],
+        ], fn (mixed $value): bool => $value !== null), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     /**

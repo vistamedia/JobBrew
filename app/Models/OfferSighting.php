@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * An already known offer seen again: duplicate from another source, or repost.
  */
-#[Fillable(['offer_id', 'source_id', 'external_id', 'url', 'kind', 'published_at', 'seen_at'])]
+#[Fillable(['offer_id', 'source_id', 'external_id', 'url', 'canonical_url', 'kind', 'published_at', 'seen_at'])]
 class OfferSighting extends Model
 {
     /** @return BelongsTo<Offer, $this> */

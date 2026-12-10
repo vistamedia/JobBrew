@@ -1,0 +1,51 @@
+[
+    {
+        "key": "linkedin",
+        "message_id": "demo-gmail-0001",
+        "sender": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+        "subject": "Camille : 2 nouvelles offres pour « Joomla » en Auvergne-Rhône-Alpes",
+        "received_days_ago": 0,
+        "parser": "linkedin",
+        "offers_found": 2,
+        "headers": {
+            "from": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+            "to": "Camille Laurent <camille.laurent@example.com>",
+            "subject": "Camille : 2 nouvelles offres pour « Joomla » en Auvergne-Rhône-Alpes",
+            "x-linkedin-template": "email_job_alert_digest_01"
+        },
+        "text": "Vos offres d'emploi correspondant à « Joomla » en Auvergne-Rhône-Alpes.\n\nDéveloppeuse / Développeur Joomla\nOcrelune\nGrenoble, Auvergne-Rhône-Alpes\n\nCette entreprise recrute activement\nView job: https://alertes.example.com/linkedin/demo-li-57\n\n---------------------------------------------------------\n\nDéveloppeur PHP Laravel (H/F)\nVerdanix\nLyon, Auvergne-Rhône-Alpes\n\nCandidature simplifiée\nView job: https://alertes.example.com/linkedin/demo-li-41\n\n---------------------------------------------------------\n\nCet e-mail est destiné à Camille Laurent (données fictives de démonstration).\n",
+        "html": "<html><body><h2>Vos offres d'emploi correspondant à « Joomla » en Auvergne-Rhône-Alpes</h2><p><a href=\"https://alertes.example.com/linkedin/demo-li-57\">Développeuse / Développeur Joomla</a><br>Ocrelune · Grenoble, Auvergne-Rhône-Alpes</p><p><a href=\"https://alertes.example.com/linkedin/demo-li-41\">Développeur PHP Laravel (H/F)</a><br>Verdanix · Lyon, Auvergne-Rhône-Alpes</p><p>Cet e-mail est destiné à Camille Laurent (données fictives de démonstration).</p></body></html>"
+    },
+    {
+        "key": "freework",
+        "message_id": "demo-gmail-0002",
+        "sender": "Free-Work <jobs@free-work.com>",
+        "subject": "1 offre matchant avec vos critères",
+        "received_days_ago": 1,
+        "parser": "freework",
+        "offers_found": 1,
+        "headers": {
+            "from": "Free-Work <jobs@free-work.com>",
+            "to": "camille.laurent@example.com",
+            "subject": "1 offre matchant avec vos critères"
+        },
+        "text": "Bonjour Camille 👋,\n\nDécouvrez les offres publiées au cours des dernières 24h qui correspondent à vos critères :\n\n1 nouvelle offre correspondant à votre alerte **PHP - CDI - France**- [ **Développeur back-end PHP – full remote -  CDI** \n     48k-55k € - Télétravail complet ](https://alertes.example.com/free-work/demo-fw-12)\n\nL'équipe Free-Work (données fictives de démonstration)\n",
+        "html": "<html><body><p>Bonjour Camille,</p><p>1 nouvelle offre correspondant à votre alerte <b>PHP - CDI - France</b></p><ul><li><a href=\"https://alertes.example.com/free-work/demo-fw-12\"><b>Développeur back-end PHP – full remote - <span class=\"worker\">CDI</span></b><br>48k-55k € - Télétravail complet</a></li></ul></body></html>"
+    },
+    {
+        "key": "unknown",
+        "message_id": "demo-gmail-0003",
+        "sender": "Alertes Emploi Démo <alertes@emploi-demo.example>",
+        "subject": "Nouvelle offre : développeuse PHP à Villeurbanne",
+        "received_days_ago": 0,
+        "parser": null,
+        "offers_found": null,
+        "headers": {
+            "from": "Alertes Emploi Démo <alertes@emploi-demo.example>",
+            "to": "camille.laurent@example.com",
+            "subject": "Nouvelle offre : développeuse PHP à Villeurbanne"
+        },
+        "text": "Une nouvelle offre correspond à votre recherche « PHP » :\n\nDéveloppeuse PHP — Atelier Brume — Villeurbanne\nCDI, 45 à 50 k€, deux jours de télétravail.\nVoir l'offre : https://alertes.example.com/emploi-demo/brume-php\n\n(Plateforme fictive de démonstration : son format est inconnu de JobBrew, l'e-mail attend le repli IA.)\n",
+        "html": null
+    }
+]

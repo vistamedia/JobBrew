@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\SkillLevel;
+use App\Models\AlertEmail;
+use App\Models\Offer;
 use App\Models\ProfileRevision;
 use App\Models\Skill;
 use App\Models\User;
@@ -82,5 +84,88 @@ describe('master profile', function () {
             ->screenshot(fullPage: false, filename: 'profil-historique');
 
         documentationImage('profil-historique');
+    });
+})->group('docs');
+
+describe('offers', function () {
+    beforeEach(function () {
+        Storage::fake('local');
+        $this->seed(DemoSeeder::class);
+        $this->actingAs(User::factory()->create(['name' => 'Camille Laurent']));
+    });
+
+    it('captures the offer list', function () {
+        visit('/offres')
+            ->resize(1440, 900)
+            ->assertSee('Ancienne ou recyclée')
+            ->screenshot(fullPage: false, filename: 'offres-liste');
+
+        documentationImage('offres-liste');
+    });
+
+    it('captures an offer page', function () {
+        visit('/offres/'.Offer::firstWhere('external_id', 'DEMO0008')->id)
+            ->resize(1280, 1400)
+            ->assertSee('Apparitions')
+            ->screenshot(fullPage: false, filename: 'offre-fiche');
+
+        documentationImage('offre-fiche');
+    });
+
+    it('captures the pasting of a full text', function () {
+        visit('/offres/'.Offer::firstWhere('external_id', 'demo-li-57')->id)
+            ->resize(1280, 900)
+            ->click('Coller l\'offre complète')
+            ->assertSee('copiez tout le texte de l\'offre')
+            ->fill('textarea[id$="content"]', "Ocrelune — Développeuse / Développeur Joomla\n\nMissions : faire évoluer les sites Joomla de nos clients associatifs, du recueil des besoins à la mise en ligne.\nCDI à Grenoble, 42 à 48 k€, deux jours de télétravail par semaine.")
+            ->screenshot(fullPage: false, filename: 'offre-coller');
+
+        documentationImage('offre-coller');
+    });
+
+    it('captures the manual entry form', function () {
+        visit('/offres/saisir')
+            ->resize(1280, 900)
+            ->assertSee('Saisir une offre')
+            ->screenshot(fullPage: false, filename: 'offre-saisie');
+
+        documentationImage('offre-saisie');
+    });
+
+    it('captures the alert e-mails', function () {
+        visit('/e-mails-d-alerte')
+            ->resize(1280, 600)
+            ->assertSee('En attente du repli IA')
+            ->screenshot(fullPage: false, filename: 'e-mails-alerte');
+
+        documentationImage('e-mails-alerte');
+    });
+
+    it('captures an alert e-mail', function () {
+        visit('/e-mails-d-alerte/'.AlertEmail::firstWhere('message_id', 'demo-gmail-0001')->id)
+            ->resize(1280, 1000)
+            ->assertSee('Offres extraites')
+            ->screenshot(fullPage: false, filename: 'e-mail-alerte');
+
+        documentationImage('e-mail-alerte');
+    });
+
+    it('captures the filter parameters of the profile', function () {
+        visit('/criteres-et-textes')
+            ->resize(1280, 1000)
+            ->click('Filtres et verdicts')
+            ->assertSee('Mots-clés')
+            ->screenshot(fullPage: false, filename: 'profil-filtres');
+
+        documentationImage('profil-filtres');
+    });
+
+    it('captures the settings', function () {
+        visit('/parametres')
+            ->resize(1280, 600)
+            ->assertSee('Republications et offres recyclées')
+            ->screenshot(fullPage: false, filename: 'parametres');
+
+        documentationImage('parametres');
     });
 })->group('docs');

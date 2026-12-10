@@ -138,8 +138,8 @@ class ProfileCriteria extends Page
      *
      * - Objects are merged key by key, so a sub-key the form does not show is kept.
      * - Lists are replaced as a whole.
-     * - The form gives every item all of its fields: an empty field the stored
-     *   value did not have is left out, so an untouched form changes nothing.
+     * - The form gives every item all of its fields: an empty field or list the
+     *   stored value did not have is left out, so an untouched form changes nothing.
      */
     public static function merge(mixed $stored, mixed $edited): mixed
     {
@@ -164,7 +164,7 @@ class ProfileCriteria extends Page
         $result = is_array($stored) ? $stored : [];
 
         foreach ($edited as $key => $value) {
-            if ($value === null && ! array_key_exists($key, $result)) {
+            if (($value === null || $value === []) && ! array_key_exists($key, $result)) {
                 continue;
             }
 
@@ -241,13 +241,16 @@ class ProfileCriteria extends Page
                     ]),
                 Repeater::make('locations')
                     ->label('Lieux')
-                    ->columns(4)
+                    ->helperText('Le filtre de lieu accepte une ville et son rayon, un département entier, ou le télétravail complet.')
+                    ->columns(3)
                     ->addActionLabel('Ajouter un lieu')
                     ->schema([
                         TextInput::make('label')->label('Nom')->required(),
                         TextInput::make('city')->label('Ville'),
                         TextInput::make('postcode')->label('Code postal'),
                         self::integer('radius_km')->label('Rayon (km)'),
+                        TextInput::make('department')->label('Département')->helperText('Code, par exemple 13.'),
+                        Select::make('remote')->label('Télétravail')->options(['full' => 'Télétravail complet accepté'])->placeholder('—'),
                         TextInput::make('note')->label('Remarque')->columnSpanFull(),
                     ]),
                 Section::make('Contrats')
@@ -285,12 +288,14 @@ class ProfileCriteria extends Page
             ->schema([
                 Repeater::make('exclusion_filters')
                     ->label('Filtres rédhibitoires')
-                    ->helperText('Appliqués sans IA : une offre qui en déclenche un reçoit le verdict « Non » avec la règle en cause.')
+                    ->helperText('Appliqués sans IA : une offre qui en déclenche un reçoit le verdict « Non » avec la règle en cause. Les mots-clés se comparent sans majuscules ni accents, mot entier : dans l\'intitulé (infrastructure, stack, framework), le contrat ou, à défaut, l\'intitulé (contrat) ; pour le lieu, ce sont les expressions du télétravail complet. Le lieu et le salaire lisent aussi l\'onglet « Critères ».')
                     ->columns(3)
                     ->addActionLabel('Ajouter un filtre')
                     ->schema([
                         TextInput::make('key')->label('Clé')->required(),
                         Textarea::make('rule')->label('Règle')->rows(2)->columnSpan(2),
+                        TagsInput::make('keywords')->label('Mots-clés')->placeholder('Ajouter un mot-clé')->columnSpan(2),
+                        TagsInput::make('exceptions')->label('Sauf si l\'intitulé contient')->placeholder('Ajouter une exception'),
                     ]),
                 Section::make('Règles de verdict')
                     ->columns(2)

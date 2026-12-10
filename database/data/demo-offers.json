@@ -2,6 +2,7 @@
     {
         "source": "france_travail",
         "external_id": "DEMO0001",
+        "alert": "linkedin",
         "url": "https://offres.example.com/france-travail/DEMO0001",
         "title": "Développeur PHP Laravel (H/F)",
         "company": "Verdanix",
@@ -44,6 +45,7 @@
     {
         "source": "gmail_linkedin",
         "external_id": "demo-li-57",
+        "alert": "linkedin",
         "url": "https://alertes.example.com/linkedin/demo-li-57",
         "title": "Développeuse / Développeur Joomla",
         "company": "Ocrelune",
@@ -61,6 +63,7 @@
     {
         "source": "gmail_freework",
         "external_id": "demo-fw-12",
+        "alert": "freework",
         "url": "https://alertes.example.com/free-work/demo-fw-12",
         "title": "Développeur back-end PHP – full remote",
         "company": "Pommeraie Logiciels",

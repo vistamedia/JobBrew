@@ -62,7 +62,9 @@ Les alertes des sites d'emploi arrivent dans la boîte Gmail d'Emmanuel. Un filt
 | Welcome to the Jungle | Alertes fermées par le site pendant sa refonte | Aucune pour l'instant |
 
 - À chaque passage, n8n lit les e-mails du libellé « Offres » pas encore traités, les transmet à l'application, puis leur applique le libellé « Offres/traité ».
-- L'application extrait les offres de chaque alerte (souvent plusieurs par e-mail) : intitulé, entreprise, lieu, lien, extrait. La plateforme se reconnaît au domaine de l'expéditeur. Un e-mail sans offre, comme une newsletter, est marqué traité avec zéro offre.
+- L'application extrait les offres de chaque alerte (souvent plusieurs par e-mail) : intitulé, entreprise, lieu, lien, extrait. La plateforme se reconnaît au domaine de l'expéditeur. Un e-mail sans offre, comme une newsletter, est marqué traité avec zéro offre, même s'il cite des offres sans rapport avec une alerte.
+- LinkedIn donne l'intitulé, l'entreprise et le lieu ; Free-Work donne l'intitulé, les contrats, le salaire et le lieu, mais pas l'entreprise.
+- Un e-mail d'une plateforme encore inconnue (Welcome to the Jungle) est gardé tel quel ; le repli IA le lira à l'étape 5.
 - Une alerte ne contient qu'un extrait : l'offre reçoit le verdict provisoire « À compléter ». L'analyse complète se lance dès que le texte intégral est connu, soit retrouvé sur France Travail, soit collé par Emmanuel.
 - Le système n'ouvre jamais les liens des alertes ; il les garde tels quels pour Emmanuel.
 
@@ -118,20 +120,22 @@ flowchart TD
 
 ### Normalisation et dédoublonnage
 
-- Chaque offre est ramenée aux mêmes champs : intitulé, entreprise, lieu, contrat, télétravail, salaire (texte brut, minimum et maximum quand ils sont lisibles), date de publication, source, lien d'origine sans paramètres de suivi.
-- Deux offres sont la même si elles ont le même identifiant source, le même lien, ou la même empreinte (entreprise, intitulé et ville normalisés).
-- Un doublon s'ajoute comme nouvelle apparition de l'offre existante, sans nouvelle analyse ni notification.
+- Chaque offre est ramenée aux mêmes champs : intitulé, entreprise, lieu, contrat, télétravail, salaire (texte brut, minimum et maximum annuels bruts quand ils sont lisibles), date de publication, source, lien d'origine sans paramètres de suivi. Un tarif journalier n'est pas un salaire.
+- Deux offres sont la même si elles ont le même identifiant source, le même lien, ou la même empreinte (entreprise, intitulé et ville normalisés). Sans entreprise, il n'y a pas d'empreinte : trop d'offres la partageraient.
+- Une offre vue sur une autre source est un doublon : elle s'ajoute comme nouvelle apparition de l'offre existante, sans nouvelle analyse ni notification. L'offre existante reçoit ce qui lui manquait (entreprise, salaire, texte complet), sans rien perdre.
+- Une offre d'alerte retrouvée sur France Travail reçoit le texte de l'API et devient complète.
 
 ### Republications
 
 - Chaque apparition d'une offre est datée. Une offre déjà connue qui revient avec un nouvel identifiant ou une nouvelle date de publication compte comme une republication.
-- Une republication est aussi reconnue quand le texte intégral est presque identique (similarité au-dessus de 90 %, seuil réglable).
+- Une republication est aussi reconnue quand le texte intégral est presque identique (similarité au-dessus de 90 %, seuil réglable dans « Paramètres »).
+- La même offre revue avec le même identifiant et la même date n'est ni un doublon ni une republication : seule sa date de dernière vue change.
 - Pour chaque offre : première vue, dernière vue, nombre de republications, durée en ligne.
 - Signal « Offre ancienne ou recyclée » : en ligne depuis plus de 60 jours, ou republiée 3 fois ou plus (seuils réglables). Il s'affiche en badge sans changer le verdict : Emmanuel décide.
 
 ### Filtres rédhibitoires
 
-Ces filtres, sans IA, sont lus dans le profil maître. Une offre filtrée reçoit le verdict « Non » avec la règle en cause ; elle reste visible mais n'est ni analysée ni notifiée.
+Ces filtres, sans IA, sont lus dans le profil maître : chaque règle a ses mots-clés et ses exceptions, modifiables dans « Critères et textes ». Une offre filtrée reçoit le verdict « Non » avec la règle en cause et ce qui l'a déclenchée ; elle reste visible mais n'est ni analysée ni notifiée.
 
 - Poste centré sur l'infrastructure, le réseau, les systèmes ou le DevOps.
 - Stack principale autre que PHP : Java, .NET, Python, Go, etc.
@@ -139,6 +143,13 @@ Ces filtres, sans IA, sont lus dans le profil maître. Une offre filtrée reçoi
 - Contrat freelance, portage, stage ou alternance.
 - Lieu hors de Paris et 10 km et de la région Marseille / Aix-en-Provence, sans télétravail complet.
 - Salaire maximum affiché sous le plancher de 40 000 € brut par an.
+
+Précisions :
+
+- L'infrastructure, la stack et le framework se lisent dans l'intitulé, qui dit sur quoi le poste est centré.
+- Le contrat se lit dans le champ contrat ou, s'il manque (LinkedIn), dans l'intitulé. Une offre « CDI, Freelance » passe.
+- Le lieu se mesure à vol d'oiseau, d'après une table des communes de France. Un lieu trop vague (« Île-de-France », « France ») ne déclenche pas le filtre.
+- Un extrait d'alerte passe par les mêmes filtres, sur son intitulé, son contrat et son lieu. S'il les franchit, il reçoit « À compléter ».
 
 ### Verdict
 
@@ -159,8 +170,9 @@ Filament est le poste de travail d'Emmanuel, en français, avec un seul compte.
 | --- | --- | --- |
 | Connexion | Adresse e-mail et mot de passe ; ni inscription ni « mot de passe oublié » | Se connecter |
 | Tableau de bord | Nouvelles offres depuis la veille par verdict, candidatures par statut, relances dues, dernier passage | Lancer un passage |
-| Offres | Liste triée par date puis score ; filtres verdict, statut, source, période, offres recyclées | Ouvrir l'offre, coller l'offre complète, relancer l'analyse, écarter |
+| Offres | Liste triée par date puis score ; filtres verdict, statut, source, période, offres recyclées, écartées | Ouvrir l'offre, saisir une offre, coller l'offre complète, relancer l'analyse, écarter, restaurer |
 | Fiche offre | Texte intégral et ses versions, e-mail ou réponse API d'origine, tableau exigence / niveau demandé / niveau d'Emmanuel / preuve / écart, raison du verdict, sources où l'offre apparaît. Onglet « Dossier de réponse » | Coller l'offre complète, préparer le dossier, régénérer une version avec une consigne, choisir, modifier, copier une version, télécharger le CV recommandé, valider, marquer envoyée |
+| E-mails d'alerte | E-mails reçus, comment chacun a été lu, offres extraites, texte, code HTML et en-têtes (jamais rendus) | Ouvrir |
 | Candidatures | Suivi par statut, en liste et en tableau Kanban ; dates d'envoi et de relance ; notes | Changer de statut, exporter les démarches en CSV |
 | Profil maître | Compétences et niveaux, expériences, critères, filtres, termes interdits, versions du CV ; historique des modifications | Modifier ; chaque modification garde la version précédente, qui peut être comparée et restaurée |
 | Passages | Journal des passages, compteurs par source, erreurs | Relancer un passage en échec |
@@ -196,11 +208,21 @@ Après chaque génération, l'application cherche les termes interdits du profil
 | --- | --- | --- |
 | 1. Socle Docker | Conteneurs, Laravel et Filament, connexion, `Makefile`, documentation et `make docs` | Livrée |
 | 2. Données et profil maître | Modèle de données, profil maître dans Filament avec son historique, données de démonstration | Livrée |
-| 3. Ingestion | API d'ingestion, conservation intégrale, normalisation, dédoublonnage, filtres, analyseurs d'alertes | À venir |
+| 3. Ingestion | API d'ingestion, conservation intégrale, normalisation, dédoublonnage, filtres, analyseurs d'alertes, écrans des offres | Livrée |
 | 4. Workflows n8n | Passages planifiés, France Travail, Gmail, rattrapage | À venir |
 | 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, verdicts, scores, budget | À venir |
 | 6. Notifications | Alertes, résumés, relances, plage silencieuse | À venir |
 | 7. Dossier de réponse et suivi | Dossiers, versions de lettre, candidatures, export CSV | À venir |
 | 8. Vitrine | README, captures, intégration continue | À venir |
 
-À l'étape 2, sont en service : la connexion, un tableau de bord encore vide, les écrans du profil maître (compétences, expériences, critères et textes, versions du CV) et leur historique.
+À l'étape 3, sont en service :
+
+- la connexion, et un tableau de bord encore vide ;
+- les écrans du profil maître et leur historique ;
+- l'API qui reçoit les réponses de France Travail et les e-mails d'alerte, avec leur conservation intégrale ;
+- la normalisation, le dédoublonnage et les republications ;
+- les six filtres rédhibitoires ;
+- les analyseurs LinkedIn et Free-Work ;
+- les écrans « Offres » (liste, fiche, saisie, collage du texte complet), « E-mails d'alerte » et « Paramètres ».
+
+Les offres complètes qui franchissent les filtres attendent l'analyse de l'étape 5 (« À analyser ») ; n8n appellera l'API à l'étape 4.

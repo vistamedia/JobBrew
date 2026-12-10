@@ -16,6 +16,10 @@ it('shows the login page in French', function () {
         ->assertSee('Connectez-vous à votre compte');
 });
 
+it('keeps every screen behind the login', function (string $path) {
+    $this->get($path)->assertRedirect('/login');
+})->with(['/offres', '/offres/saisir', '/e-mails-d-alerte', '/parametres']);
+
 it('offers neither registration nor password reset (decision 0014)', function () {
     $this->get('/register')->assertNotFound();
     $this->get('/password-reset/request')->assertNotFound();

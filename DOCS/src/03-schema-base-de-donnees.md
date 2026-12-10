@@ -16,6 +16,7 @@ La table technique `migrations`, qui enregistre les migrations appliquées, n'es
 | [`failed_jobs`](#table-failed_jobs) | Queue jobs that failed after their last attempt, kept for inspection and retry. |
 | [`job_batches`](#table-job_batches) | Queue job batches (Laravel Bus::batch), with their progress. |
 | [`letter_versions`](#table-letter_versions) | Cover letter versions of a dossier, each built on a different angle; every version is kept. |
+| [`offer_payloads`](#table-offer_payloads) | Offers received from the France Travail API, one row per distinct payload, byte for byte; never deleted. |
 | [`offer_sightings`](#table-offer_sightings) | Every time an already known offer is seen again: duplicate from another source, or repost. |
 | [`offer_texts`](#table-offer_texts) | Full texts of an offer, one row per text received; a new text never replaces an older one. |
 | [`offers`](#table-offers) | Job offers, from every source, kept in full and never deleted. |
@@ -49,6 +50,7 @@ erDiagram
     alert_emails {
         bigint id PK
         varchar message_id UK
+        bigint run_id FK
         text sender
         text subject
         timestamp received_at
@@ -56,7 +58,9 @@ erDiagram
         longtext body_html
         longtext body_text
         timestamp parsed_at
+        varchar parser
         int offers_found
+        text error
         timestamp created_at
         timestamp updated_at
     }
@@ -131,12 +135,27 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    offer_payloads {
+        bigint id PK
+        bigint source_id FK
+        varchar external_id
+        longtext payload
+        char payload_hash UK
+        bigint run_id FK
+        bigint offer_id FK
+        timestamp received_at
+        timestamp processed_at
+        text error
+        timestamp created_at
+        timestamp updated_at
+    }
     offer_sightings {
         bigint id PK
         bigint offer_id FK
         bigint source_id FK
         varchar external_id
         text url
+        text canonical_url
         varchar kind
         timestamp published_at
         timestamp seen_at
@@ -163,6 +182,8 @@ erDiagram
         varchar title
         varchar company
         varchar location
+        decimal latitude
+        decimal longitude
         varchar contract_type
         varchar remote
         text salary_text
@@ -180,6 +201,7 @@ erDiagram
         varchar completeness
         varchar verdict
         text verdict_reason
+        varchar filtered_by
         tinyint score
         json analysis
         varchar ai_prompt_version
@@ -281,10 +303,14 @@ erDiagram
         timestamp updated_at
     }
     offers |o--o{ ai_calls : "offer_id"
+    runs |o--o{ alert_emails : "run_id"
     cv_versions |o--o{ applications : "cv_version_id"
     letter_versions |o--o{ applications : "letter_version_id"
     offers ||--o{ applications : "offer_id"
     response_dossiers ||--o{ letter_versions : "response_dossier_id"
+    offers |o--o{ offer_payloads : "offer_id"
+    runs |o--o{ offer_payloads : "run_id"
+    sources ||--o{ offer_payloads : "source_id"
     offers ||--o{ offer_sightings : "offer_id"
     sources ||--o{ offer_sightings : "source_id"
     offers ||--o{ offer_texts : "offer_id"
@@ -330,6 +356,7 @@ Job alert e-mails read in the Gmail label "Offres", kept in full.
 | --- | --- | --- | --- | --- |
 | `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
 | `message_id` | `varchar(255)` | non |  | Gmail message identifier; makes the ingestion idempotent. |
+| `run_id` | `bigint unsigned` | oui |  | Run that received it, when n8n gives one. |
 | `sender` | `text` | non |  | Sender, as written in the From header. |
 | `subject` | `text` | oui |  | Subject of the e-mail. |
 | `received_at` | `timestamp` | oui |  | Date the e-mail was received. |
@@ -337,13 +364,15 @@ Job alert e-mails read in the Gmail label "Offres", kept in full.
 | `body_html` | `longtext` | oui |  | HTML body, untouched. |
 | `body_text` | `longtext` | oui |  | Plain text body, untouched. |
 | `parsed_at` | `timestamp` | oui |  | Date the offers were extracted from the e-mail; empty until then. |
+| `parser` | `varchar(32)` | oui |  | Parser that read it (linkedin, freework); empty while the format is unknown and waits for the AI fallback (step 5). |
 | `offers_found` | `int unsigned` | oui |  | Number of offers extracted; 0 for an e-mail without offers (newsletter). |
+| `error` | `text` | oui |  | Last processing error, if any. |
 | `created_at` | `timestamp` | oui |  | Date the e-mail was stored. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
 
-**Index** : unique (`message_id`) ; clé primaire (`id`).
+**Index** : unique (`message_id`) ; index (`run_id`) ; clé primaire (`id`).
 
-**Clés étrangères** : aucune.
+**Clés étrangères** : `run_id` vers `runs.id` (suppression : no action).
 
 <a id="table-applications"></a>
 
@@ -482,6 +511,31 @@ Cover letter versions of a dossier, each built on a different angle; every versi
 
 **Clés étrangères** : `response_dossier_id` vers `response_dossiers.id` (suppression : no action).
 
+<a id="table-offer_payloads"></a>
+
+### `offer_payloads`
+
+Offers received from the France Travail API, one row per distinct payload, byte for byte; never deleted.
+
+| Champ | Type | Vide permis | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
+| `source_id` | `bigint unsigned` | non |  | Source of the payload (France Travail). |
+| `external_id` | `varchar(255)` | oui |  | Offer identifier read in the payload ("id" field). |
+| `payload` | `longtext` | non |  | JSON text of the offer exactly as the API returned it, byte for byte. |
+| `payload_hash` | `char(64)` | non |  | SHA-256 of the payload: receiving it again stores nothing new. |
+| `run_id` | `bigint unsigned` | oui |  | Run that received it, when n8n gives one. |
+| `offer_id` | `bigint unsigned` | oui |  | Offer created or updated from this payload; empty until processed. |
+| `received_at` | `timestamp` | non |  | Date the payload was received. |
+| `processed_at` | `timestamp` | oui |  | Date the payload was normalised, deduplicated and filtered; empty until then. |
+| `error` | `text` | oui |  | Last processing error, if any. |
+| `created_at` | `timestamp` | oui |  | Creation date. |
+| `updated_at` | `timestamp` | oui |  | Last update date. |
+
+**Index** : index (`offer_id`) ; unique (`payload_hash`) ; index (`run_id`) ; index (`source_id`, `external_id`) ; clé primaire (`id`).
+
+**Clés étrangères** : `offer_id` vers `offers.id` (suppression : no action) ; `run_id` vers `runs.id` (suppression : no action) ; `source_id` vers `sources.id` (suppression : no action).
+
 <a id="table-offer_sightings"></a>
 
 ### `offer_sightings`
@@ -495,13 +549,14 @@ Every time an already known offer is seen again: duplicate from another source, 
 | `source_id` | `bigint unsigned` | non |  | Source where it was seen. |
 | `external_id` | `varchar(255)` | oui |  | Identifier at that source. |
 | `url` | `text` | oui |  | Link at that source. |
+| `canonical_url` | `text` | oui |  | Link at that source without tracking parameters, used for deduplication. |
 | `kind` | `varchar(16)` | non |  | Kind of sighting (App\Enums\SightingKind): duplicate or repost. |
 | `published_at` | `timestamp` | oui |  | Publication date announced at that source. |
 | `seen_at` | `timestamp` | non |  | Date JobBrew saw it. |
 | `created_at` | `timestamp` | oui |  | Creation date. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
 
-**Index** : index (`offer_id`) ; index (`source_id`) ; clé primaire (`id`).
+**Index** : index (`canonical_url`) ; index (`offer_id`) ; index (`source_id`, `external_id`) ; clé primaire (`id`).
 
 **Clés étrangères** : `offer_id` vers `offers.id` (suppression : no action) ; `source_id` vers `sources.id` (suppression : no action).
 
@@ -543,6 +598,8 @@ Job offers, from every source, kept in full and never deleted.
 | `title` | `varchar(512)` | non |  | Job title. |
 | `company` | `varchar(255)` | oui |  | Company name. |
 | `location` | `varchar(255)` | oui |  | Place of work. |
+| `latitude` | `decimal(8,5)` | oui |  | Latitude of the place of work (France Travail, or the commune named in the place). |
+| `longitude` | `decimal(8,5)` | oui |  | Longitude of the place of work. |
 | `contract_type` | `varchar(64)` | oui |  | Contract type (CDI, CDD, freelance...). |
 | `remote` | `varchar(64)` | oui |  | Remote work, as stated (full, partial, none or free text). |
 | `salary_text` | `text` | oui |  | Salary as written in the offer. |
@@ -560,6 +617,7 @@ Job offers, from every source, kept in full and never deleted.
 | `completeness` | `varchar(16)` | non |  | Whether the full text is known (App\Enums\OfferCompleteness): excerpt or full. |
 | `verdict` | `varchar(16)` | oui |  | Verdict (App\Enums\Verdict): yes, maybe, no, incomplete; empty until processed. |
 | `verdict_reason` | `text` | oui |  | Reason for the verdict: filter rule or two-sentence AI explanation. |
+| `filtered_by` | `varchar(32)` | oui |  | Key of the exclusion filter behind a "no" verdict (profile setting exclusion_filters); empty otherwise. |
 | `score` | `tinyint unsigned` | oui |  | Score from 0 to 100, to sort offers of the same verdict. |
 | `analysis` | `json` | oui |  | AI analysis: requirements, levels, proofs, gaps, criteria (JSON). |
 | `ai_prompt_version` | `varchar(32)` | oui |  | Version of the prompt that produced the analysis. |
@@ -567,7 +625,7 @@ Job offers, from every source, kept in full and never deleted.
 | `created_at` | `timestamp` | oui |  | Creation date. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
 
-**Index** : index (`alert_email_id`) ; index (`fingerprint`) ; index (`source_id`, `external_id`) ; index (`verdict`, `published_at`) ; clé primaire (`id`).
+**Index** : index (`alert_email_id`) ; index (`canonical_url`) ; index (`fingerprint`) ; index (`source_id`, `external_id`) ; index (`verdict`, `published_at`) ; clé primaire (`id`).
 
 **Clés étrangères** : `alert_email_id` vers `alert_emails.id` (suppression : no action) ; `source_id` vers `sources.id` (suppression : no action).
 
