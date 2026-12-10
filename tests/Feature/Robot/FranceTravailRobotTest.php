@@ -176,9 +176,26 @@ describe('result pages', function () {
             'message' => $message,
         ]);
     })->with([
-        [503, null, 'Page de résultats non lue : HTTP 503.'],
-        [null, 'getaddrinfo ENOTFOUND candidat.francetravail.fr', 'Page de résultats non lue : pas de réponse (getaddrinfo ENOTFOUND candidat.francetravail.fr).'],
+        [503, null, 'Page de résultats non lue : HTTP 503. La suite de cette recherche sera lue au prochain passage.'],
+        [null, 'getaddrinfo ENOTFOUND candidat.francetravail.fr', 'Page de résultats non lue : pas de réponse (getaddrinfo ENOTFOUND candidat.francetravail.fr). La suite de cette recherche sera lue au prochain passage.'],
     ]);
+
+    it('resumes a search whose page could not be read at the next run', function () {
+        sendPage(firstListing($this->paris), 503, '');
+
+        expect($this->paris->refresh()->resume_since->toDateString())->toBe('2026-12-09')
+            ->and($this->run->refresh()->errors[0]['message'])->toContain('sera lue au prochain passage');
+    });
+
+    it('searches from the last run that read result pages while no run succeeded', function () {
+        Run::create(['trigger' => RunTrigger::Scheduled, 'started_at' => now()->subDays(2), 'finished_at' => now()->subDays(2), 'status' => RunStatus::Partial,
+            'counts' => ['robot' => ['pages' => 12]], 'errors' => [['at' => now()->toIso8601String(), 'context' => 'Gmail', 'message' => 'Libellés Gmail illisibles.']]]);
+        $this->run = Run::create(['trigger' => RunTrigger::CatchUp, 'started_at' => now(), 'status' => RunStatus::Running, 'counts' => [], 'errors' => []]);
+
+        parse_str(parse_url(firstListing($this->paris)['url'], PHP_URL_QUERY), $query);
+
+        expect($query['emission'])->toBe('3');
+    });
 
     it('records a page whose structure changed', function () {
         sendPage(firstListing($this->paris), 200, '<html><body><h1>Nouveau site</h1></body></html>');

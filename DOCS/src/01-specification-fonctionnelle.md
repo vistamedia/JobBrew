@@ -53,7 +53,7 @@ L'API « Offres d'emploi » de France Travail n'est plus proposée depuis l'auto
 - Le site ferme aux robots la recherche par mots-clés : le robot lit les pages de résultats par domaine, lieu et contrat, triées par date, et s'arrête dès qu'une page ne contient plus d'offre inconnue.
 - Il lit la fiche complète d'une offre seulement si son intitulé ou son extrait contient un mot-clé, si son intitulé contient un mot large (« développeur », « full stack », « web »…), ou si elle correspond à une offre d'alerte qui attend son texte. Une offre lue pour un mot large n'est gardée que si son texte complet contient un mot-clé.
 - Les offres écartées d'office par un filtre rédhibitoire, d'après leur intitulé, leur contrat et leur lieu, ne sont pas lues.
-- Le robot se présente sous le nom JobBrew, attend 3 secondes entre deux requêtes, ne lit que des pages ouvertes aux robots et s'arrête à 200 requêtes par passage ; une recherche interrompue par ce plafond reprend au passage suivant là où elle s'était arrêtée. Pour chaque offre vue, l'écran du passage dit pourquoi sa fiche a été lue ou non.
+- Le robot se présente sous le nom JobBrew, attend 3 secondes entre deux requêtes, ne lit que des pages ouvertes aux robots et s'arrête à 200 requêtes par passage ; une recherche interrompue par ce plafond ou par une page illisible reprend au passage suivant là où elle s'était arrêtée. Pour chaque offre vue, l'écran du passage dit pourquoi sa fiche a été lue ou non.
 - Les offres APEC, Indeed, HelloWork ou Cadremploi relayées par France Travail arrivent par ce canal.
 - L'offre arrive complète (description, entreprise, contrat, salaire, compétences) : elle est analysée automatiquement.
 - Si une page ne peut être lue, l'erreur est notée et le passage est marqué « partiel ».

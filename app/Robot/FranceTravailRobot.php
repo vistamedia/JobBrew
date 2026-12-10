@@ -127,7 +127,8 @@ final class FranceTravailRobot
         $context = "France Travail, {$query->label()}, offres {$from} et suivantes";
 
         if ($status !== 200 || $error !== null) {
-            $run->recordError($context, 'Page de résultats non lue : '.self::failure($status, $error));
+            $this->resumeLater($run, $query);
+            $run->recordError($context, 'Page de résultats non lue : '.self::failure($status, $error).' La suite de cette recherche sera lue au prochain passage.');
 
             return [];
         }
@@ -135,6 +136,7 @@ final class FranceTravailRobot
         try {
             $page = SearchResultsPage::parse($body);
         } catch (InvalidArgumentException $exception) {
+            $this->resumeLater($run, $query);
             $run->recordError($context, $exception->getMessage());
 
             return [];
@@ -212,7 +214,7 @@ final class FranceTravailRobot
         if ($more && count($toFetch) < $available) {
             $next[] = $this->listingRequest($run, $query, $from + $size);
         } elseif ($more) {
-            $query->update(['resume_since' => $query->resume_since ?? $run->since ?? now()->subDay()]);
+            $this->resumeLater($run, $query);
             $run->recordError($context, 'Plafond de '.config('jobbrew.france_travail.max_requests').' requêtes atteint : la suite de cette recherche sera lue au prochain passage.');
         } elseif ($resumeSince !== null) {
             $query->update(['resume_since' => null]);
@@ -358,7 +360,7 @@ final class FranceTravailRobot
 
         return [
             'kind' => self::LISTING,
-            'url' => $this->listingUrl($query, $from, $this->oldestDate($run->since?->toImmutable(), $query->resume_since?->toImmutable())),
+            'url' => $this->listingUrl($query, $from, $this->oldestDate($this->windowStart($run), $query->resume_since?->toImmutable())),
             'headers' => $this->headers('text/html'),
             'search_query_id' => $query->id,
             'from' => $from,
@@ -412,6 +414,35 @@ final class FranceTravailRobot
         }
 
         return self::PERIODS[array_key_last(self::PERIODS)];
+    }
+
+    /**
+     * Start of the period the robot searches: the last successful run, or, while
+     * no run succeeded (Gmail not connected yet, for instance), the last run in
+     * which the robot read result pages; the last 24 hours for the very first one.
+     */
+    private function windowStart(Run $run): ?CarbonImmutable
+    {
+        if ($run->since !== null) {
+            return $run->since->toImmutable();
+        }
+
+        $previous = Run::query()
+            ->where('id', '<', $run->id)
+            ->whereNotNull('finished_at')
+            ->where('counts->robot->pages', '>', 0)
+            ->latest('started_at')
+            ->first();
+
+        return $previous?->started_at?->toImmutable();
+    }
+
+    /**
+     * A search stopped before its end (cap, page not read) resumes at the next run, back to this date.
+     */
+    private function resumeLater(Run $run, SearchQuery $query): void
+    {
+        $query->update(['resume_since' => $query->resume_since ?? $this->windowStart($run) ?? now()->subDay()]);
     }
 
     /**
