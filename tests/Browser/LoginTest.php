@@ -14,6 +14,7 @@ it('sends a guest to the login page, in French', function () {
         ->assertSee('Mot de passe')
         ->assertDontSee('créer un compte')
         ->assertDontSee('Mot de passe oublié')
+        ->assertVisible('img[src$="brand/jobbrew-logo.svg"]')
         ->assertNoJavaScriptErrors()
         ->assertNoConsoleLogs();
 });

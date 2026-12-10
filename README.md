@@ -1,4 +1,4 @@
-# JobBrew
+# <img src="DOCS/assets/jobbrew-logo.png" alt="JobBrew" width="320">
 
 Assistant de recherche d'emploi : JobBrew surveille les offres ciblées plusieurs fois par jour, les conserve en entier, les trie, puis prépare pour chaque offre retenue un dossier de réponse avec plusieurs versions de lettre. **Il n'envoie jamais rien** : Emmanuel lit, corrige, valide et envoie lui-même.
 

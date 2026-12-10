@@ -22,6 +22,7 @@ const sourceDir = path.join(root, 'DOCS/src');
 const decisionDir = path.join(sourceDir, 'decisions');
 const buildDir = path.join(sourceDir, '.build');
 const hashFile = path.join(sourceDir, 'pdf-hashes.json');
+const logoFile = path.join(root, 'DOCS/assets/jobbrew-logo.png');
 const mermaidScript = path.join(root, 'node_modules/mermaid/dist/mermaid.min.js');
 
 const documents = [
@@ -203,7 +204,7 @@ async function printPdf(browser, doc, html, target) {
             printBackground: true,
             margin: { top: '22mm', bottom: '20mm', left: '18mm', right: '18mm' },
             displayHeaderFooter: true,
-            headerTemplate: `<div style="font: 8px 'Liberation Sans', sans-serif; color: #888; width: 100%; padding: 0 18mm; display: flex; justify-content: space-between;"><span>JobBrew</span><span>${markdown.utils.escapeHtml(doc.title)}</span></div>`,
+            headerTemplate: `<div style="font: 8px 'Liberation Sans', sans-serif; color: #888; width: 100%; padding: 0 18mm; display: flex; justify-content: space-between; align-items: center;"><img src="${await logoDataUri()}" alt="JobBrew" style="height: 4.5mm;"><span>${markdown.utils.escapeHtml(doc.title)}</span></div>`,
             footerTemplate: `<div style="font: 8px 'Liberation Sans', sans-serif; color: #888; width: 100%; padding: 0 18mm; text-align: right;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>`,
         });
     } finally {
@@ -212,11 +213,21 @@ async function printPdf(browser, doc, html, target) {
 }
 
 /**
- * Hash of everything that shapes a PDF: page, images, and this script.
+ * Logo of the page header, inlined: a header template cannot load files.
+ */
+async function logoDataUri() {
+    return `data:image/png;base64,${(await readFile(logoFile)).toString('base64')}`;
+}
+
+/**
+ * Hash of everything that shapes a PDF: page, images, header logo, and this script.
  */
 async function contentHash(html, body, baseDir, builder) {
-    const hash = createHash('sha256').update(html).update(builder);
-    const images = [...body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+    const hash = createHash('sha256').update(html).update(builder).update(await readFile(logoFile));
+    const images = [
+        ...[...body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]),
+        ...[...body.matchAll(/<img[^>]+src="([^"]+)"/g)].map((match) => match[1]),
+    ];
 
     for (const image of images.sort()) {
         const file = path.join(baseDir, image);
@@ -295,6 +306,7 @@ function stylesheet() {
         blockquote { margin: 0 0 8pt; padding: 4pt 10pt; border-left: 3pt solid #f59e0b; background: #fffbeb; }
         hr { border: none; border-top: 1px solid #e5e7eb; margin: 18pt 0; }
         img { max-width: 100%; border: 1px solid #d0d7de; border-radius: 4pt; }
+        h1 img { border: none; border-radius: 0; height: 18mm; width: auto; }
         nav.toc { margin: 0 0 14pt; padding: 8pt 12pt; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 4pt; }
         nav.toc p { font-weight: bold; margin: 0 0 4pt; }
         nav.toc ol { margin: 0; }

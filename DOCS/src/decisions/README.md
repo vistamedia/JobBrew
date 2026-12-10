@@ -49,3 +49,4 @@ Statuts : **proposée** (Claude Code a décidé seul, à relire), **validée** (
 | [0041](0041-forme-de-l-api-d-ingestion.md) | Forme de l'API d'ingestion | Une réponse ou un e-mail par requête ; passages à l'étape 4 | Lots d'e-mails ; Sanctum | proposée | 3 |
 | [0042](0042-lecture-des-alertes.md) | Lecture des e-mails d'alerte | Partie texte ; newsletter sans offre ; plateforme inconnue pour l'IA | Partie HTML ; offres des newsletters | proposée | 3 |
 | [0043](0043-ecrans-de-l-ingestion.md) | Écrans livrés avec l'ingestion | Offres, fiche, saisie, collage, e-mails, paramètres ; e-mails jamais rendus en HTML | Attendre les étapes suivantes | proposée | 3 |
+| [0044](0044-identite-visuelle.md) | Intégration de l'identité visuelle | Fichiers placés selon le guide d'Emmanuel, logo dans Filament, le README et les PDF ; ambre gardé | Couleur principale bleue | proposée | 3 |

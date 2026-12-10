@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512" role="img" aria-label="JobBrew">
+  <title>JobBrew</title>
+  <path d="M37.6 72 L26.5 92 Q23 99 31 99 H89 Q97 99 93.5 92 L82.4 72 Z" fill="#F5A524"/>
+  <path d="M37.6 72 L60 86 L82.4 72" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M52 14 V46 L24 96 Q20 104 30 104 H90 Q100 104 96 96 L68 46 V14" fill="none" stroke="#2a45b0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M46 14 H74" fill="none" stroke="#2a45b0" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="58" r="4.5" fill="#F5A524"/>
+  <circle cx="61" cy="39" r="3" fill="#F5A524"/>
+  <circle cx="58.5" cy="27" r="2" fill="#F5A524"/>
+</svg>

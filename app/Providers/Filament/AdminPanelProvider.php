@@ -10,7 +10,9 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -32,6 +34,12 @@ class AdminPanelProvider extends PanelProvider
             ->path('')
             ->login()
             ->brandName('JobBrew')
+            // Visual identity: logo, dark mode logo, favicon (decision 0044).
+            ->brandLogo(fn (): string => asset('brand/jobbrew-logo.svg'))
+            ->darkModeBrandLogo(fn (): string => asset('brand/jobbrew-logo-dark.svg'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(fn (): string => asset('favicon.svg'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.head-icons'))
             ->colors([
                 'primary' => Color::Amber,
             ])

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512" role="img" aria-label="JobBrew">
+  <title>JobBrew</title>
+  <rect width="120" height="120" rx="27" fill="#2a45b0"/>
+  <g transform="translate(18 16) scale(0.7)">
+  <path d="M37.6 72 L26.5 92 Q23 99 31 99 H89 Q97 99 93.5 92 L82.4 72 Z" fill="#F5A524"/>
+  <path d="M52 14 V46 L24 96 Q20 104 30 104 H90 Q100 104 96 96 L68 46 V14" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M46 14 H74" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  </g>
+</svg>
