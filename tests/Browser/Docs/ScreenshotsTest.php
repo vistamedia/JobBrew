@@ -4,6 +4,8 @@ use App\Enums\SkillLevel;
 use App\Models\AlertEmail;
 use App\Models\Offer;
 use App\Models\ProfileRevision;
+use App\Models\Run;
+use App\Models\SearchQuery;
 use App\Models\Skill;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
@@ -162,10 +164,64 @@ describe('offers', function () {
 
     it('captures the settings', function () {
         visit('/parametres')
-            ->resize(1280, 600)
+            ->resize(1280, 900)
             ->assertSee('Republications et offres recyclées')
+            ->assertSee('07:30')
             ->screenshot(fullPage: false, filename: 'parametres');
 
         documentationImage('parametres');
+    });
+})->group('docs');
+
+describe('runs', function () {
+    beforeEach(function () {
+        Storage::fake('local');
+        $this->seed(DemoSeeder::class);
+        $this->actingAs(User::factory()->create(['name' => 'Camille Laurent']));
+    });
+
+    it('captures the run log', function () {
+        visit('/passages')
+            ->resize(1440, 700)
+            ->assertSee('Rattrapage')
+            ->screenshot(fullPage: false, filename: 'passages-liste');
+
+        documentationImage('passages-liste');
+    });
+
+    it('captures a run page', function () {
+        visit('/passages/'.Run::where('n8n_execution_id', '125')->sole()->id)
+            ->resize(1280, 1700)
+            ->assertSee('Offres vues par le robot')
+            ->screenshot(fullPage: false, filename: 'passage-fiche');
+
+        documentationImage('passage-fiche');
+    });
+
+    it('captures a run with an error', function () {
+        visit('/passages/'.Run::where('n8n_execution_id', '121')->sole()->id)
+            ->resize(1280, 1100)
+            ->assertSee('Erreurs (1)')
+            ->screenshot(fullPage: false, filename: 'passage-erreur');
+
+        documentationImage('passage-erreur');
+    });
+
+    it('captures the dashboard', function () {
+        visit('/')
+            ->resize(1280, 500)
+            ->assertSee('Dernier passage')
+            ->screenshot(fullPage: false, filename: 'tableau-de-bord');
+
+        documentationImage('tableau-de-bord');
+    });
+
+    it('captures a France Travail search', function () {
+        visit('/recherches-france-travail/'.SearchQuery::where('location_code', '69123')->sole()->id.'/edit')
+            ->resize(1280, 1000)
+            ->assertSee('Ce que le robot demande au site')
+            ->screenshot(fullPage: false, filename: 'recherche-france-travail');
+
+        documentationImage('recherche-france-travail');
     });
 })->group('docs');

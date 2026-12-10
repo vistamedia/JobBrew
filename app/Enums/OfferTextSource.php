@@ -12,6 +12,7 @@ use Filament\Support\Contracts\HasLabel;
 enum OfferTextSource: string implements HasLabel
 {
     case Api = 'api';
+    case Web = 'web';
     case Email = 'email';
     case Paste = 'paste';
 
@@ -19,6 +20,7 @@ enum OfferTextSource: string implements HasLabel
     {
         return match ($this) {
             self::Api => 'API France Travail',
+            self::Web => 'Site France Travail',
             self::Email => 'E-mail d\'alerte',
             self::Paste => 'Texte collé',
         };

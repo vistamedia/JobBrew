@@ -36,6 +36,7 @@ Au premier lancement, cette commande :
 - crée `.env` à partir de `.env.example`, avec des secrets aléatoires ;
 - construit l'image de l'application (de l'ordre de 5 à 10 minutes la première fois) ;
 - installe les dépendances, crée les bases, applique les migrations ;
+- prépare n8n : au tout premier démarrage, n8n démarre une fois à blanc (une minute de plus), puis ses identifiants internes et les workflows de `n8n/workflows/` sont importés ;
 - démarre les huit services et attend qu'ils soient prêts.
 
 Elle affiche ensuite les adresses :
@@ -93,6 +94,10 @@ Elle charge le profil fictif de Camille Laurent, huit offres d'entreprises ficti
 
 À la première visite de http://127.0.0.1:8461, n8n demande de créer son compte propriétaire : adresse e-mail, nom et mot de passe. Ce compte est distinct du compte JobBrew.
 
+Les workflows sont déjà là : « JobBrew — Passage », actif, et « JobBrew — Erreur de passage ». Les identifiants « API JobBrew (Laravel) » et « Secret des webhooks JobBrew » sont créés depuis `.env` ; « Gmail (JobBrew) » attend d'être complété (section 12).
+
+Un workflow modifié dans l'éditeur de n8n est remplacé par celui du dépôt quand le fichier du dépôt change. Pour garder une modification, télécharger le workflow depuis l'éditeur (menu « … » > « Download ») et remplacer le fichier de `n8n/workflows/`.
+
 `N8N_ENCRYPTION_KEY`, dans `.env`, chiffre les identifiants que n8n conserve. Sans elle, une sauvegarde de n8n est inutilisable : la garder avec les sauvegardes.
 
 ## 7. Commandes utiles
@@ -136,21 +141,52 @@ Pour restaurer n8n, arrêter n8n (`docker compose stop n8n`), remettre `n8n-data
 
 Les processus de l'application tournent avec l'UID 1000, le même que l'utilisateur de n8n, ce qui permet de sauvegarder son volume. Si l'utilisateur de l'ordinateur a un autre UID, renseigner `APP_UID` et `APP_GID` dans `.env`, puis `make build`. Sous macOS, rien à faire.
 
-## 11. Identifiants France Travail (étape 4)
+## 11. France Travail
 
-Compte sur francetravail.io, application abonnée à l'API « Offres d'emploi » : son `client_id` et son `client_secret` seront saisis comme identifiants dans n8n.
+Rien à installer. L'API « Offres d'emploi » de francetravail.io n'est plus proposée depuis l'automne 2026 : un robot lit le site public de France Travail à chaque passage (décision 0045). Aucun compte ni identifiant n'est nécessaire.
 
-## 12. Gmail et alertes (étape 4)
+Les recherches se règlent dans JobBrew, « Réglages > Recherches France Travail » : lieu (code INSEE d'une commune et rayon, ou département suivi de D), domaine, contrats, mots-clés. Deux recherches sont créées à l'installation : Paris et 10 km, Bouches-du-Rhône, en CDI et CDD.
 
-- Autoriser n8n à lire Gmail (OAuth Google), avec un accès limité à la lecture et aux libellés.
-- Filtre Gmail, qui garde les alertes hors du spam, les laisse dans la boîte de réception et leur applique le libellé « Offres » :
+Si France Travail rouvre l'API, l'application sait déjà lire ses réponses ; il faudra ajouter la branche correspondante au workflow et l'identifiant OAuth de l'application francetravail.io.
+
+## 12. Gmail et alertes
+
+**Dans Gmail**
+
+- Créer les libellés « Offres » et « Offres/traité ».
+- Créer le filtre qui garde les alertes hors du spam, les laisse dans la boîte de réception et leur applique le libellé « Offres » :
 
 ```text
 from:(jobalerts-noreply@linkedin.com OR free-work.com) -from:(profile@free-work.com OR account@free-work.com)
 ```
 
-- Créer les libellés « Offres » et « Offres/traité ».
+**Dans Google Cloud** (https://console.cloud.google.com, une fois)
 
-## 13. Jeton Claude (étape 5)
+1. Créer un projet, par exemple « JobBrew ».
+2. « API et services » > « Bibliothèque » : activer l'**API Gmail**.
+3. « Google Auth Platform » (écran de consentement OAuth) : type d'utilisateur **Externe**, nom de l'application « JobBrew », votre adresse e-mail ; dans « Accès aux données », ajouter la seule portée `https://www.googleapis.com/auth/gmail.modify`.
+4. « Audience » : **publier l'application** (« En production »), sans demander de validation. En mode « Test », Google coupe l'autorisation au bout de 7 jours.
+5. « Clients » : créer un **ID client OAuth** de type « Application Web », avec l'URI de redirection autorisée `http://127.0.0.1:8461/rest/oauth2-credential/callback`. Noter l'ID client et le code secret du client.
+
+**Dans n8n** (http://127.0.0.1:8461)
+
+1. Ouvrir la liste des identifiants (« Credentials ») et choisir **Gmail (JobBrew)**.
+2. Coller l'ID client et le code secret du client. Laisser « Custom Scopes » coché avec la seule portée `gmail.modify`.
+3. Cliquer **Sign in with Google**, choisir le compte Gmail des alertes. Google signale une « application non validée » : c'est la vôtre ; continuer (« Paramètres avancés » > « Accéder à JobBrew »), puis accepter.
+4. Enregistrer.
+
+La portée `gmail.modify` est la plus petite qui permette de poser un libellé (décision 0051). Le workflow ne fait que lire les e-mails de « Offres » et poser « Offres/traité » : il n'envoie, ne supprime ni ne déplace rien.
+
+## 13. Vérifier un premier passage
+
+Dans JobBrew, « Veille > Passages » : cliquer **Lancer un passage**. Le journal se met à jour toutes les 10 secondes ; un passage complet prend quelques minutes (le robot attend 3 secondes entre deux pages du site).
+
+- **Réussi** : France Travail et Gmail ont été lus.
+- **Partiel** : une source a échoué ; la fiche du passage donne l'erreur. Sans compte Google connecté, chaque passage est partiel, avec l'erreur « Libellés Gmail illisibles ».
+- **Passage non lancé** : le message dit pourquoi (n8n arrêté, workflow inactif, secret refusé).
+
+Au démarrage de l'ordinateur, si le dernier passage réussi a plus de 2 heures, un passage de rattrapage part tout seul.
+
+## 14. Jeton Claude (étape 5)
 
 Avec un abonnement Claude Pro ou Max, lancer `claude setup-token` sur l'ordinateur, puis copier le jeton affiché dans `.env` (`CLAUDE_CODE_OAUTH_TOKEN`) et lancer `make restart`. Pour toute autre personne qui installe JobBrew, le pilote `anthropic_api`, avec une clé d'API dans `ANTHROPIC_API_KEY`, est conseillé.

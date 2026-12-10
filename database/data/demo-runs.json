@@ -1,0 +1,57 @@
+{
+    "notice": "Fictional searches, runs and robot results of the demonstration (decision 0030). Times are relative to the moment the demonstration is loaded.",
+    "searches": [
+        {"location": "Lyon", "location_code": "69123", "radius_km": 20, "contracts": ["CDI", "CDD"], "domain": "M18",
+         "keywords": ["PHP", "Laravel", "Joomla", "développeur web", "full stack PHP"], "title_words": ["développeur", "développeuse", "developer", "full stack", "web"]},
+        {"location": "Grenoble", "location_code": "38185", "radius_km": 10, "contracts": ["CDI"], "domain": "M18",
+         "keywords": ["PHP", "Laravel", "Joomla", "développeur web"], "title_words": ["développeur", "développeuse", "web"]}
+    ],
+    "runs": [
+        {"key": "failed", "trigger": "scheduled", "started_hours_ago": 19.5, "minutes": 60, "status": "failed", "execution": "118",
+         "counts": {"robot": {"pages": 0, "listed": 0, "unknown": 0, "fetched": 0, "skipped": 0, "requests": 2}},
+         "errors": [
+            {"minutes": 60, "context": "passage", "message": "Passage interrompu : n8n n'a pas envoyé de bilan dans les 60 minutes (n8n arrêté, ou ordinateur mis en veille, pendant le passage)."}
+         ]},
+        {"key": "partial", "trigger": "catch_up", "started_hours_ago": 3.5, "minutes": 6, "status": "partial", "execution": "121", "since_run": null,
+         "counts": {
+            "sources": {
+                "france_travail": {"received": 9, "new": 3, "filtered": 1, "duplicates": 1, "reposts": 1, "out_of_scope": 5, "pending": 0}
+            },
+            "emails": {"received": 0, "processed": 0, "pending": 0, "unknown_format": 0},
+            "robot": {"pages": 6, "listed": 112, "unknown": 64, "fetched": 9, "skipped": 55, "requests": 17},
+            "n8n": {"pages_read": 15, "emails_found": 0, "emails_accepted": 0, "emails_labelled": 0}
+         },
+         "errors": [
+            {"minutes": 6, "context": "Gmail", "message": "Libellés Gmail illisibles : « The provided authorization grant is invalid, expired, revoked » (identifiant « Gmail (JobBrew) » à compléter ou à reconnecter dans n8n)."}
+         ]},
+        {"key": "retry", "trigger": "manual", "started_hours_ago": 3, "minutes": 4, "status": "succeeded", "execution": "122", "retry_of": "partial",
+         "counts": {
+            "sources": {
+                "france_travail": {"received": 4, "new": 2, "filtered": 0, "duplicates": 2, "reposts": 0, "out_of_scope": 0, "pending": 0},
+                "gmail_linkedin": {"received": 2, "new": 2, "filtered": 0, "duplicates": 0, "reposts": 0, "out_of_scope": 0, "pending": 0},
+                "gmail_freework": {"received": 1, "new": 1, "filtered": 0, "duplicates": 0, "reposts": 0, "out_of_scope": 0, "pending": 0}
+            },
+            "emails": {"received": 3, "processed": 2, "pending": 0, "unknown_format": 1},
+            "robot": {"pages": 3, "listed": 60, "unknown": 21, "fetched": 4, "skipped": 17, "requests": 9},
+            "n8n": {"pages_read": 9, "emails_found": 3, "emails_accepted": 3, "emails_labelled": 3}
+         },
+         "errors": []},
+        {"key": "scheduled", "trigger": "scheduled", "started_hours_ago": 0.5, "minutes": 3, "status": "succeeded", "execution": "125",
+         "counts": {
+            "sources": {
+                "france_travail": {"received": 3, "new": 1, "filtered": 0, "duplicates": 1, "reposts": 0, "out_of_scope": 1, "pending": 0}
+            },
+            "emails": {"received": 0, "processed": 0, "pending": 0, "unknown_format": 0},
+            "robot": {"pages": 2, "listed": 40, "unknown": 12, "fetched": 3, "skipped": 9, "requests": 7},
+            "n8n": {"pages_read": 7, "emails_found": 0, "emails_accepted": 0, "emails_labelled": 0}
+         },
+         "errors": [],
+         "results": [
+            {"external_id": "DEMO0008", "title": "Développeur web PHP (H/F)", "company": "Sablier Numérique", "location": "69 - Écully", "contract": "CDI", "published_label": "Publié aujourd'hui", "decision": "fetched_keyword", "reason": "Mot-clé « PHP » dans l'intitulé ou l'extrait."},
+            {"external_id": "DEMO0009", "title": "Développeuse full stack (H/F)", "company": "Taranis Data", "location": "69 - Villeurbanne", "contract": "CDI", "published_label": "Publié aujourd'hui", "decision": "fetched_title", "reason": "Intitulé avec « développeuse » : mots-clés cherchés dans le texte complet."},
+            {"external_id": "DEMO0010", "title": "Développeur Java Spring (H/F)", "company": "Brumaire Systèmes", "location": "38 - Grenoble", "contract": "CDI", "published_label": "Publié aujourd'hui", "decision": "skipped_filter", "reason": "Stack principale autre que PHP (java)."},
+            {"external_id": "DEMO0011", "title": "Technicien support informatique (H/F)", "company": "Cobaltine", "location": "69 - Lyon 7e", "contract": "CDD", "published_label": "Publié aujourd'hui", "decision": "skipped_no_keyword", "reason": "Aucun mot-clé dans l'intitulé ni l'extrait."},
+            {"external_id": "DEMO0012", "title": "Développeuse / Développeur Joomla (H/F)", "company": "Ocrelune", "location": "38 - Grenoble", "contract": "CDI", "published_label": "Publié hier", "decision": "fetched_alert", "reason": "Même entreprise, intitulé et ville que l'offre d'alerte n° 3, qui attend son texte complet."}
+         ]}
+    ]
+}

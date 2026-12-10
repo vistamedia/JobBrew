@@ -2,9 +2,9 @@
 
 Assistant de recherche d'emploi : JobBrew surveille les offres ciblées plusieurs fois par jour, les conserve en entier, les trie, puis prépare pour chaque offre retenue un dossier de réponse avec plusieurs versions de lettre. **Il n'envoie jamais rien** : Emmanuel lit, corrige, valide et envoie lui-même.
 
-> **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. n8n fetches job offers from the official France Travail API and from job-alert e-mails, Laravel stores them in full, deduplicates and filters them, asks Claude for an analysis, and prepares cover-letter drafts. A human validates and sends every application: the app never sends anything, and never scrapes job sites.
+> **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. Several times a day, n8n reads the public France Travail job board (with a polite, self-identified robot that follows robots.txt, since France Travail withdrew its job-offers API) and the job-alert e-mails of a Gmail label. Laravel decides which pages to read, stores every offer in full, deduplicates and filters them, asks Claude for an analysis, and prepares cover-letter drafts. A human validates and sends every application: the app never sends anything, and never reads LinkedIn, Welcome to the Jungle or Free-Work pages.
 
-**État : étape 3 sur 8 livrée** (socle Docker, connexion, profil maître avec son historique, ingestion des offres : API pour n8n, conservation intégrale, dédoublonnage, republications, filtres rédhibitoires, lecture des alertes LinkedIn et Free-Work, écrans des offres). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
+**État : étape 4 sur 8 livrée** (socle Docker, connexion, profil maître avec son historique, ingestion des offres avec conservation intégrale, dédoublonnage, republications et filtres rédhibitoires, lecture des alertes LinkedIn et Free-Work, passages planifiés, manuels et de rattrapage par n8n, robot du site de France Travail, journal des passages). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
 
 ![Liste des offres, sur les données de démonstration](DOCS/src/images/offres-liste.png)
 
@@ -15,7 +15,7 @@ Chercher un emploi, c'est surveiller plusieurs sites chaque jour, relire les mê
 ## Principes
 
 - **Validation humaine obligatoire** : aucune candidature, aucun message, aucun formulaire n'est envoyé par l'application.
-- **Sources autorisées uniquement** : API officielle de France Travail, alertes e-mail, saisie manuelle. Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle ou Free-Work.
+- **Sources autorisées uniquement** : site de France Travail, lu par un robot qui se nomme, respecte robots.txt et espace ses requêtes (l'API officielle n'est plus proposée), alertes e-mail, saisie manuelle. Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle ou Free-Work.
 - **Conservation intégrale** : chaque offre et chaque e-mail sont gardés en entier, jamais supprimés.
 - **Tout en local** : l'application tourne dans Docker sur l'ordinateur de son utilisateur.
 
@@ -25,7 +25,7 @@ Chercher un emploi, c'est surveiller plusieurs sites chaque jour, relire les mê
 flowchart LR
     n8n["n8n<br/>horaires, collecte, notifications"] -- API JSON --> laravel["Laravel + Filament<br/>données, règles, IA"]
     laravel -- webhooks --> n8n
-    n8n --> sources["France Travail<br/>Gmail"]
+    n8n --> sources["Site de France Travail<br/>Gmail"]
     laravel --> ia["Claude"]
     humain(("Emmanuel")) -- valide et envoie lui-même --> laravel
 ```
@@ -66,7 +66,7 @@ Les sources sont en Markdown dans `DOCS/src/` ; `make docs` régénère les PDF.
 make test
 ```
 
-Pest pour la logique, et le plugin navigateur de Pest, qui pilote Playwright, pour chaque écran. Aucun appel réseau réel.
+Pest pour la logique, et le plugin navigateur de Pest, qui pilote Playwright, pour chaque écran. Aucun appel réseau réel : les pages de France Travail sont des copies fictives, les webhooks de n8n sont simulés.
 
 ## Technologies
 

@@ -17,8 +17,8 @@ MAILPIT_PORT="$(value MAILPIT_PORT 8462)"
 failures=0
 
 check() {
-    local label="$1" url="$2" expected="$3" status
-    status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "${url}")"
+    local label="$1" url="$2" expected="$3" method="${4:-GET}" status
+    status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X "${method}" "${url}")"
     if [ "${status}" = "${expected}" ]; then
         echo "OK     ${label} (${url} → ${status})"
     else
@@ -31,6 +31,8 @@ check "Laravel en bonne santé" "http://127.0.0.1:${WEB_PORT}/up" 200
 check "Page de connexion Filament" "http://127.0.0.1:${WEB_PORT}/login" 200
 check "Accès sans connexion redirigé" "http://127.0.0.1:${WEB_PORT}/" 302
 check "n8n en bonne santé" "http://127.0.0.1:${N8N_PORT}/healthz" 200
+# Without the secret header, an active run-now webhook refuses (403); 404 means the workflow is not active.
+check "Webhook run-now actif et protégé" "http://127.0.0.1:${N8N_PORT}/webhook/run-now" 403 POST
 
 if grep -qE '^COMPOSE_PROFILES=.*dev' .env 2>/dev/null; then
     check "Interface Mailpit" "http://127.0.0.1:${MAILPIT_PORT}/readyz" 200

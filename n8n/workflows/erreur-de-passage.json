@@ -1,0 +1,89 @@
+{
+  "id": "JobBrewErreurs01",
+  "name": "JobBrew — Erreur de passage",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Erreur du passage",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "jobbrew-erreur-01"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The run workflow stopped on an error: Laravel closes the run of this execution as failed.\nconst data = $input.first().json;\nconst execution = data.execution || {};\nconst error = execution.error || {};\n\nreturn [{ json: {\n  execution_id: String(execution.id || ''),\n  message: 'Workflow arrêté sur le nœud « ' + (execution.lastNodeExecuted || '?') + ' » : ' + (error.message || 'erreur sans message') + (error.description ? ' (' + error.description + ')' : ''),\n} }];\n"
+      },
+      "name": "Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "jobbrew-erreur-02"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/runs/abort",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ execution_id: $json.execution_id, message: $json.message }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Passage en échec",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "JobBrewApiToken1",
+          "name": "API JobBrew (Laravel)"
+        }
+      },
+      "id": "jobbrew-erreur-03"
+    }
+  ],
+  "connections": {
+    "Erreur du passage": {
+      "main": [
+        [
+          {
+            "node": "Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message": {
+      "main": [
+        [
+          {
+            "node": "Passage en échec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "tags": []
+}

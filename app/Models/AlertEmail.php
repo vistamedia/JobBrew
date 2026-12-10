@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * parsed_at stays empty while the format is unknown: the AI fallback reads
  * those e-mails at step 5.
  */
-#[Fillable(['message_id', 'run_id', 'sender', 'subject', 'received_at', 'headers', 'body_html', 'body_text', 'parsed_at', 'parser', 'offers_found', 'error'])]
+#[Fillable(['message_id', 'run_id', 'sender', 'subject', 'received_at', 'headers', 'body_html', 'body_text', 'parsed_at', 'parser', 'offers_found', 'outcomes', 'error'])]
 class AlertEmail extends Model
 {
     /** @return HasMany<Offer, $this> */
@@ -35,6 +35,7 @@ class AlertEmail extends Model
             'received_at' => 'datetime',
             'parsed_at' => 'datetime',
             'offers_found' => 'integer',
+            'outcomes' => 'array',
         ];
     }
 }

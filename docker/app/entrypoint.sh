@@ -49,4 +49,11 @@ if [ "${ROLE}" = "app" ]; then
     prepare_app
 fi
 
+# Catch-up at the start of the scheduler (decision 0048): a run at once when the
+# last successful run is older than 2 hours. In the background, so the scheduler
+# starts right away; it keeps trying for 10 minutes while n8n starts.
+if [ "${ROLE}" = "scheduler" ] && [ "${JOBBREW_CATCH_UP:-1}" = "1" ]; then
+    (sleep 20; php artisan runs:catch-up --wait=600 || true) &
+fi
+
 exec "$@"

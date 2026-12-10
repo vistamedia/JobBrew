@@ -6,7 +6,7 @@
 
 ## Règles absolues
 - Aucune fonction d'envoi : ni candidature, ni e-mail à un recruteur, ni formulaire rempli. L'application prépare, Emmanuel envoie lui-même.
-- Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle, Free-Work ou d'autres sites. Sources autorisées : API France Travail, e-mails du libellé Gmail « Offres », saisie manuelle.
+- Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle, Free-Work ou d'autres sites. Seule exception : le site de France Travail, lu par son robot transparent (décision 0045) qui se nomme, respecte robots.txt (jamais de recherche par mots-clés), espace ses requêtes et ne se connecte jamais. Sources autorisées : site et API France Travail, e-mails du libellé Gmail « Offres », saisie manuelle.
 - Rien n'est tronqué ni supprimé : offres, e-mails et textes sont conservés en entier.
 - Aucune donnée privée dans le dépôt public : ni le fichier du profil maître, ni les CV, ni les offres réelles, ni la liste des termes interdits, ni les secrets. Le prénom d'Emmanuel et ses critères de recherche (salaire, lieux, mots-clés) peuvent être publiés (décision 0020). Les captures utilisent les données de `DemoSeeder`.
 - Aucun bouton « Se connecter avec Claude », aucun identifiant claude.ai stocké en base.

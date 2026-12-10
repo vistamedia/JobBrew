@@ -3,8 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Runs\RunSchedule;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -17,9 +20,9 @@ use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 /**
- * Application settings (table "settings"). Step 3 brings the repost and
- * recycled offer thresholds (decision 0040); run times, notifications and
- * the AI driver come with steps 4 to 6.
+ * Application settings (table "settings"): run times and days (decision 0046),
+ * repost and recycled offer thresholds (decision 0040). Notifications and the
+ * AI driver come with steps 5 and 6.
  *
  * @property-read Schema $form
  */
@@ -40,9 +43,14 @@ class Settings extends Page
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    /** ISO-8601 day numbers and their French names. */
+    private const array DAYS = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
+
     public function mount(): void
     {
         $this->form->fill([
+            Setting::RUN_TIMES => Setting::runTimes(),
+            Setting::RUN_DAYS => array_map('strval', Setting::runDays()),
             Setting::REPOST_SIMILARITY => Setting::integer(Setting::REPOST_SIMILARITY, 90),
             Setting::RECYCLED_DAYS => Setting::integer(Setting::RECYCLED_DAYS, 60),
             Setting::RECYCLED_REPOSTS => Setting::integer(Setting::RECYCLED_REPOSTS, 3),
@@ -54,6 +62,23 @@ class Settings extends Page
         return $schema
             ->statePath('data')
             ->components([
+                Section::make('Passages')
+                    ->description(fn (): string => 'n8n se réveille toutes les 30 minutes et demande à Laravel s\'il doit passer : oui si un horaire est atteint depuis le dernier passage réussi. Un passage en échec est retenté à l\'horaire suivant, ou tout de suite depuis l\'écran « Passages ». '.$this->nextRun())
+                    ->columns(2)
+                    ->schema([
+                        TagsInput::make(Setting::RUN_TIMES)
+                            ->label('Horaires')
+                            ->helperText('Au format HH:MM, par exemple 07:30. Appuyez sur Entrée après chaque horaire.')
+                            ->placeholder('Ajouter un horaire')
+                            ->nestedRecursiveRules(['regex:/^([01]\d|2[0-3]):[0-5]\d$/'])
+                            ->validationMessages(['*.regex' => 'Chaque horaire s\'écrit HH:MM, par exemple 07:30.'])
+                            ->required(),
+                        CheckboxList::make(Setting::RUN_DAYS)
+                            ->label('Jours')
+                            ->options(self::DAYS)
+                            ->columns(3)
+                            ->required(),
+                    ]),
                 Section::make('Republications et offres recyclées')
                     ->description('Une offre presque identique à une offre connue compte comme une republication. Une offre en ligne depuis longtemps, ou souvent republiée, reçoit le badge « Ancienne ou recyclée », sans que son verdict change.')
                     ->columns(3)
@@ -103,10 +128,29 @@ class Settings extends Page
 
     public function save(): void
     {
-        foreach ($this->form->getState() as $key => $value) {
-            Setting::put($key, (int) $value);
+        $state = $this->form->getState();
+
+        foreach ([Setting::REPOST_SIMILARITY, Setting::RECYCLED_DAYS, Setting::RECYCLED_REPOSTS] as $key) {
+            Setting::put($key, (int) $state[$key]);
         }
 
-        Notification::make()->title('Paramètres enregistrés')->success()->send();
+        $times = array_values(array_unique(array_map('trim', (array) $state[Setting::RUN_TIMES])));
+        sort($times);
+        $days = array_map('intval', (array) $state[Setting::RUN_DAYS]);
+        sort($days);
+
+        Setting::put(Setting::RUN_TIMES, $times);
+        Setting::put(Setting::RUN_DAYS, $days);
+
+        $this->form->fill([...$state, Setting::RUN_TIMES => $times, Setting::RUN_DAYS => array_map('strval', $days)]);
+
+        Notification::make()->title('Paramètres enregistrés')->body($this->nextRun())->success()->send();
+    }
+
+    private function nextRun(): string
+    {
+        $next = RunSchedule::fromSettings()->nextSlot(now());
+
+        return $next === null ? 'Aucun passage planifié.' : 'Prochain passage : '.$next->translatedFormat('l j F à H:i').'.';
     }
 }

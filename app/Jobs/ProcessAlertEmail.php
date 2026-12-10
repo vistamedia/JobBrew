@@ -3,8 +3,10 @@
 namespace App\Jobs;
 
 use App\Ingestion\Alerts\AlertParsers;
+use App\Ingestion\IngestOutcome;
 use App\Ingestion\OfferIngestor;
 use App\Models\AlertEmail;
+use App\Runs\RunCounts;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -14,7 +16,8 @@ use Throwable;
  *
  * An e-mail of an unknown platform keeps parsed_at empty: it waits for the AI
  * fallback (step 5). An e-mail without offers (newsletter) is marked parsed
- * with zero offers. Processing it twice creates no duplicate.
+ * with zero offers. Processing it twice creates no duplicate. The outcome of
+ * each offer is counted on the e-mail, for the counters of its run (decision 0047).
  */
 final class ProcessAlertEmail implements ShouldQueue
 {
@@ -27,7 +30,7 @@ final class ProcessAlertEmail implements ShouldQueue
 
     public function __construct(public AlertEmail $email) {}
 
-    public function handle(AlertParsers $parsers, OfferIngestor $ingestor): void
+    public function handle(AlertParsers $parsers, OfferIngestor $ingestor, RunCounts $counts): void
     {
         $email = $this->email->fresh();
 
@@ -42,17 +45,25 @@ final class ProcessAlertEmail implements ShouldQueue
         }
 
         $offers = $parser->parse($email->body_text, $email->body_html, $email->id);
+        $outcomes = [];
 
         foreach ($offers as $offer) {
-            $ingestor->ingest($offer, $email->received_at);
+            $result = $ingestor->ingest($offer, $email->received_at);
+            $outcome = $result->outcome === IngestOutcome::Created && $result->offer->filtered_by !== null ? 'filtered' : $result->outcome->value;
+            $outcomes[$outcome] = ($outcomes[$outcome] ?? 0) + 1;
         }
 
         $email->update([
             'parsed_at' => now(),
             'parser' => $parser->name(),
             'offers_found' => count($offers),
+            'outcomes' => $outcomes,
             'error' => null,
         ]);
+
+        if ($email->run_id !== null) {
+            $counts->refresh($email->loadMissing('run')->run);
+        }
     }
 
     public function failed(Throwable $exception): void

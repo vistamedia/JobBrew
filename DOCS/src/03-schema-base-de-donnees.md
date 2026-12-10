@@ -25,6 +25,7 @@ La table technique `migrations`, qui enregistre les migrations appliquées, n'es
 | [`response_dossiers`](#table-response_dossiers) | Response dossiers: reading of the offer, arguments, weaknesses and recommendation. |
 | [`runs`](#table-runs) | Runs of the robot: each one fetches every source since the last successful run. |
 | [`search_queries`](#table-search_queries) | France Travail searches, read by n8n at each run. |
+| [`search_results`](#table-search_results) | Offers seen in the France Travail result pages read by the robot (decision 0045): one row per offer, with why its full page was read or not. |
 | [`sessions`](#table-sessions) | Web sessions of the Filament back office. |
 | [`settings`](#table-settings) | Application settings, one JSON value per key: run times, notification channel, quiet hours, AI driver and model, budget, daily cap, recycled offer thresholds. |
 | [`skills`](#table-skills) | Skills of the master profile, with their level and proof. |
@@ -60,6 +61,7 @@ erDiagram
         timestamp parsed_at
         varchar parser
         int offers_found
+        json outcomes
         text error
         timestamp created_at
         timestamp updated_at
@@ -139,12 +141,15 @@ erDiagram
         bigint id PK
         bigint source_id FK
         varchar external_id
+        varchar format
         longtext payload
         char payload_hash UK
         bigint run_id FK
+        bigint search_result_id FK
         bigint offer_id FK
         timestamp received_at
         timestamp processed_at
+        varchar outcome
         text error
         timestamp created_at
         timestamp updated_at
@@ -240,6 +245,8 @@ erDiagram
     runs {
         bigint id PK
         varchar trigger
+        varchar n8n_execution_id
+        bigint retry_of_id FK
         timestamp started_at
         timestamp finished_at
         varchar status
@@ -252,11 +259,36 @@ erDiagram
     search_queries {
         bigint id PK
         json keywords
+        json title_words
         varchar location
         varchar location_code
         smallint radius_km
         json contracts
+        varchar domain
+        timestamp resume_since
         tinyint active
+        timestamp created_at
+        timestamp updated_at
+    }
+    search_results {
+        bigint id PK
+        bigint source_id FK
+        bigint search_query_id FK
+        varchar external_id
+        varchar title
+        varchar company
+        varchar location
+        varchar contract
+        text excerpt
+        varchar published_label
+        date published_on
+        varchar decision
+        varchar reason
+        bigint first_run_id FK
+        timestamp first_seen_at
+        timestamp last_seen_at
+        timestamp fetched_at
+        text error
         timestamp created_at
         timestamp updated_at
     }
@@ -310,6 +342,7 @@ erDiagram
     response_dossiers ||--o{ letter_versions : "response_dossier_id"
     offers |o--o{ offer_payloads : "offer_id"
     runs |o--o{ offer_payloads : "run_id"
+    search_results |o--o{ offer_payloads : "search_result_id"
     sources ||--o{ offer_payloads : "source_id"
     offers ||--o{ offer_sightings : "offer_id"
     sources ||--o{ offer_sightings : "source_id"
@@ -319,6 +352,10 @@ erDiagram
     ai_calls |o--o{ response_dossiers : "ai_call_id"
     offers ||--o{ response_dossiers : "offer_id"
     cv_versions |o--o{ response_dossiers : "recommended_cv_version_id"
+    runs |o--o{ runs : "retry_of_id"
+    runs |o--o{ search_results : "first_run_id"
+    search_queries |o--o{ search_results : "search_query_id"
+    sources ||--o{ search_results : "source_id"
 ```
 
 ## Détail des tables
@@ -366,6 +403,7 @@ Job alert e-mails read in the Gmail label "Offres", kept in full.
 | `parsed_at` | `timestamp` | oui |  | Date the offers were extracted from the e-mail; empty until then. |
 | `parser` | `varchar(32)` | oui |  | Parser that read it (linkedin, freework); empty while the format is unknown and waits for the AI fallback (step 5). |
 | `offers_found` | `int unsigned` | oui |  | Number of offers extracted; 0 for an e-mail without offers (newsletter). |
+| `outcomes` | `json` | oui |  | Number of offers of the e-mail per processing outcome: created, filtered, duplicate, repost, seen_again (JSON). |
 | `error` | `text` | oui |  | Last processing error, if any. |
 | `created_at` | `timestamp` | oui |  | Date the e-mail was stored. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
@@ -522,19 +560,22 @@ Offers received from the France Travail API, one row per distinct payload, byte 
 | `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
 | `source_id` | `bigint unsigned` | non |  | Source of the payload (France Travail). |
 | `external_id` | `varchar(255)` | oui |  | Offer identifier read in the payload ("id" field). |
+| `format` | `varchar(8)` | non | `api` | Origin of the payload: api (API "Offres d'emploi", decision 0037) or web (JSON loaded by the offer page of the site, decision 0045). |
 | `payload` | `longtext` | non |  | JSON text of the offer exactly as the API returned it, byte for byte. |
 | `payload_hash` | `char(64)` | non |  | SHA-256 of the payload: receiving it again stores nothing new. |
 | `run_id` | `bigint unsigned` | oui |  | Run that received it, when n8n gives one. |
+| `search_result_id` | `bigint unsigned` | oui |  | Result of the robot that led to this payload (web format). |
 | `offer_id` | `bigint unsigned` | oui |  | Offer created or updated from this payload; empty until processed. |
 | `received_at` | `timestamp` | non |  | Date the payload was received. |
 | `processed_at` | `timestamp` | oui |  | Date the payload was normalised, deduplicated and filtered; empty until then. |
+| `outcome` | `varchar(16)` | oui |  | What the processing did: created, filtered (created, then excluded by a filter), duplicate, repost, seen_again, or out_of_scope (no keyword in the full text). |
 | `error` | `text` | oui |  | Last processing error, if any. |
 | `created_at` | `timestamp` | oui |  | Creation date. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
 
-**Index** : index (`offer_id`) ; unique (`payload_hash`) ; index (`run_id`) ; index (`source_id`, `external_id`) ; clé primaire (`id`).
+**Index** : index (`offer_id`) ; unique (`payload_hash`) ; index (`run_id`) ; index (`search_result_id`) ; index (`source_id`, `external_id`) ; clé primaire (`id`).
 
-**Clés étrangères** : `offer_id` vers `offers.id` (suppression : no action) ; `run_id` vers `runs.id` (suppression : no action) ; `source_id` vers `sources.id` (suppression : no action).
+**Clés étrangères** : `offer_id` vers `offers.id` (suppression : no action) ; `run_id` vers `runs.id` (suppression : no action) ; `search_result_id` vers `search_results.id` (suppression : no action) ; `source_id` vers `sources.id` (suppression : no action).
 
 <a id="table-offer_sightings"></a>
 
@@ -570,7 +611,7 @@ Full texts of an offer, one row per text received; a new text never replaces an 
 | --- | --- | --- | --- | --- |
 | `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
 | `offer_id` | `bigint unsigned` | non |  | Offer the text belongs to. |
-| `source` | `varchar(16)` | non |  | Origin of the text (App\Enums\OfferTextSource): api, email or paste. |
+| `source` | `varchar(16)` | non |  | Origin of the text (App\Enums\OfferTextSource): api, web (site of France Travail), email or paste. |
 | `content` | `longtext` | non |  | Full text, untouched. |
 | `captured_at` | `timestamp` | non |  | Date the text was received or pasted. |
 | `created_at` | `timestamp` | oui |  | Creation date. |
@@ -700,6 +741,8 @@ Runs of the robot: each one fetches every source since the last successful run.
 | --- | --- | --- | --- | --- |
 | `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
 | `trigger` | `varchar(16)` | non |  | What started the run (App\Enums\RunTrigger): scheduled, catch_up or manual. |
+| `n8n_execution_id` | `varchar(32)` | oui |  | Identifier of the n8n execution that performed the run. |
+| `retry_of_id` | `bigint unsigned` | oui |  | Failed or partial run that this run retries, from the "Passages" screen. |
 | `started_at` | `timestamp` | non |  | Start date. |
 | `finished_at` | `timestamp` | oui |  | End date; empty while running. |
 | `status` | `varchar(16)` | non |  | Outcome (App\Enums\RunStatus): running, succeeded, partial or failed. |
@@ -709,9 +752,9 @@ Runs of the robot: each one fetches every source since the last successful run.
 | `created_at` | `timestamp` | oui |  | Creation date. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
 
-**Index** : clé primaire (`id`).
+**Index** : clé primaire (`id`) ; index (`retry_of_id`) ; index (`status`, `started_at`).
 
-**Clés étrangères** : aucune.
+**Clés étrangères** : `retry_of_id` vers `runs.id` (suppression : no action).
 
 <a id="table-search_queries"></a>
 
@@ -723,10 +766,13 @@ France Travail searches, read by n8n at each run.
 | --- | --- | --- | --- | --- |
 | `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
 | `keywords` | `json` | non |  | Keywords searched together (JSON list of strings). |
+| `title_words` | `json` | oui |  | Broad title words (JSON list): an offer whose title holds one is read to look for the keywords in its full text. |
 | `location` | `varchar(255)` | non |  | Place searched, as shown to the user (city or department). |
-| `location_code` | `varchar(16)` | oui |  | Place code expected by the France Travail API (INSEE commune or department code). |
+| `location_code` | `varchar(16)` | oui |  | Place code of the France Travail search: INSEE code of a commune (75056) or department code followed by D (13D). |
 | `radius_km` | `smallint unsigned` | oui |  | Search radius around the place, in kilometres. |
 | `contracts` | `json` | non |  | Contract types searched (JSON list, e.g. CDI, CDD). |
+| `domain` | `varchar(8)` | non | `M18` | Professional domain of the France Travail search (M18: computing and telecoms); the robot never searches by keywords (decision 0045). |
+| `resume_since` | `timestamp` | oui |  | Set when a run stopped this search at the cap of requests: the next run reads the result pages back to this date, known offers included; empty once the search was read to the end. |
 | `active` | `tinyint(1)` | non | `1` | Inactive searches are skipped by the runs. |
 | `created_at` | `timestamp` | oui |  | Creation date. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
@@ -734,6 +780,39 @@ France Travail searches, read by n8n at each run.
 **Index** : clé primaire (`id`).
 
 **Clés étrangères** : aucune.
+
+<a id="table-search_results"></a>
+
+### `search_results`
+
+Offers seen in the France Travail result pages read by the robot (decision 0045): one row per offer, with why its full page was read or not.
+
+| Champ | Type | Vide permis | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
+| `source_id` | `bigint unsigned` | non |  | Source of the result page (France Travail). |
+| `search_query_id` | `bigint unsigned` | oui |  | Search whose result page listed the offer first. |
+| `external_id` | `varchar(32)` | non |  | Offer number at France Travail. |
+| `title` | `varchar(255)` | non |  | Title, as listed. |
+| `company` | `varchar(255)` | oui |  | Company, as listed; empty when hidden. |
+| `location` | `varchar(255)` | oui |  | Place, as listed (e.g. "75 - Paris 1er Arrondissement"). |
+| `contract` | `varchar(64)` | oui |  | Contract, as listed. |
+| `excerpt` | `text` | oui |  | Start of the description, as listed. |
+| `published_label` | `varchar(64)` | oui |  | Publication date, as listed ("Publié hier"). |
+| `published_on` | `date` | oui |  | Publication day computed from the label. |
+| `decision` | `varchar(24)` | non |  | What the robot did with the offer (App\Robot\ListingDecision): fetched_keyword, fetched_title, fetched_alert, skipped_known, skipped_filter, skipped_no_keyword or skipped_cap. |
+| `reason` | `varchar(255)` | non |  | The same, in French, with the keyword, title word, filter or offer concerned. |
+| `first_run_id` | `bigint unsigned` | oui |  | Run that saw the offer first. |
+| `first_seen_at` | `timestamp` | non |  | Date the offer was first listed. |
+| `last_seen_at` | `timestamp` | non |  | Date the offer was last listed. |
+| `fetched_at` | `timestamp` | oui |  | Date its full page was requested; empty when skipped. |
+| `error` | `text` | oui |  | Error met while reading its full page, if any. |
+| `created_at` | `timestamp` | oui |  | Creation date. |
+| `updated_at` | `timestamp` | oui |  | Last update date. |
+
+**Index** : clé primaire (`id`) ; index (`first_run_id`) ; index (`search_query_id`) ; unique (`source_id`, `external_id`).
+
+**Clés étrangères** : `first_run_id` vers `runs.id` (suppression : no action) ; `search_query_id` vers `search_queries.id` (suppression : no action) ; `source_id` vers `sources.id` (suppression : no action).
 
 <a id="table-sessions"></a>
 

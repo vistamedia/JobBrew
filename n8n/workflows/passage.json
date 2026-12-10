@@ -1,0 +1,839 @@
+{
+  "id": "JobBrewPassage01",
+  "name": "JobBrew — Passage",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "name": "Toutes les 30 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "jobbrew-passage-01"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://web/api/schedule/should-run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "trigger",
+              "value": "scheduled"
+            },
+            {
+              "name": "execution_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Faut-il passer ?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "JobBrewApiToken1",
+          "name": "API JobBrew (Laravel)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-02"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "run-now",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook run-now",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "6f1c0a52-8e5b-4d0e-9d39-7c1f0b4a6e01",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JobBrewWebhook01",
+          "name": "Secret des webhooks JobBrew"
+        }
+      },
+      "id": "jobbrew-passage-03"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://web/api/schedule/should-run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "trigger",
+              "value": "={{ $json.body.trigger || 'manual' }}"
+            },
+            {
+              "name": "retry_of",
+              "value": "={{ $json.body.retry_of ?? '' }}"
+            },
+            {
+              "name": "execution_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Passage demandé",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        220
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "JobBrewApiToken1",
+          "name": "API JobBrew (Laravel)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-04"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "name": "Réponse à Laravel",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        220
+      ],
+      "id": "jobbrew-passage-05"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "passer",
+              "leftValue": "={{ $json.run }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "Passer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        100
+      ],
+      "id": "jobbrew-passage-06"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://web/api/search-queries",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "run_id",
+              "value": "={{ $json.run_id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Premières pages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -100
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "JobBrewApiToken1",
+          "name": "API JobBrew (Laravel)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-07"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "des-pages-à-lire",
+              "leftValue": "={{ $json.requests }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "Des pages à lire ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        -100
+      ],
+      "id": "jobbrew-passage-08"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "requests",
+        "options": {}
+      },
+      "name": "Pages à lire",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        -100
+      ],
+      "id": "jobbrew-passage-09"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "={{ $json.headers['User-Agent'] }}"
+            },
+            {
+              "name": "Accept",
+              "value": "={{ $json.headers['Accept'] }}"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "={{ $json.headers['Accept-Language'] }}"
+            }
+          ]
+        }
+      },
+      "name": "Lire la page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        -100
+      ],
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-10"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/france-travail/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ run_id: $('Passer ?').first().json.run_id, request: $('Pages à lire').item.json, status: $json.statusCode ?? null, body: typeof $json.data === 'string' ? $json.data : '', error: $json.error ? ($json.error.message || JSON.stringify($json.error)) : null }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Transmettre à Laravel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        -100
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "JobBrewApiToken1",
+          "name": "API JobBrew (Laravel)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-11"
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "operation": "getAll",
+        "returnAll": true
+      },
+      "name": "Libellés Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "JobBrewGmail0001",
+          "name": "Gmail (JobBrew)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-12"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Finds the Gmail labels \"Offres\" and \"Offres/traité\" (by name: their ids differ from one account to the next).\nconst items = $input.all();\nconst failure = items.find((item) => item.json.error);\n\nif (failure) {\n  const error = failure.json.error;\n  return [{ json: { ok: false, error: 'Libellés Gmail illisibles : ' + (error.message || JSON.stringify(error)) + ' (identifiant « Gmail (JobBrew) » à compléter ou à reconnecter dans n8n).' } }];\n}\n\nconst byName = (name) => items.find((item) => String(item.json.name || '').normalize('NFC').toLowerCase() === name.normalize('NFC').toLowerCase());\nconst offers = byName('Offres');\nconst processed = byName('Offres/traité');\n\nif (!offers || !processed) {\n  return [{ json: { ok: false, error: 'Libellé Gmail « ' + (offers ? 'Offres/traité' : 'Offres') + ' » introuvable : créez-le dans Gmail.' } }];\n}\n\nreturn [{ json: { ok: true, offers: offers.json.id, processed: processed.json.id } }];\n"
+      },
+      "name": "Libellés Offres",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        200
+      ],
+      "id": "jobbrew-passage-13"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "libellés-trouvés",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "Libellés trouvés ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        200
+      ],
+      "id": "jobbrew-passage-14"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "simple": false,
+        "filters": {
+          "labelIds": "={{ [$json.offers] }}",
+          "q": "-label:offres-traité",
+          "readStatus": "both",
+          "includeSpamTrash": false
+        },
+        "options": {}
+      },
+      "name": "E-mails à traiter",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "JobBrewGmail0001",
+          "name": "Gmail (JobBrew)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-15"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e-mail-lu",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "E-mail lu ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        200
+      ],
+      "id": "jobbrew-passage-16"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/alerts/ingest",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ run_id: $('Passer ?').first().json.run_id, message_id: $json.id, sender: ($json.from && $json.from.text) || ($json.headers && $json.headers.from) || '', subject: $json.subject ?? null, received_at: $json.date ?? null, headers: $json.headers ?? {}, html: typeof $json.html === 'string' ? $json.html : null, text: typeof $json.text === 'string' ? $json.text : null }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Envoyer à Laravel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        200
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "JobBrewApiToken1",
+          "name": "API JobBrew (Laravel)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-17"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "accepté",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "Accepté ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        200
+      ],
+      "id": "jobbrew-passage-18"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('E-mail lu ?').item.json.id }}",
+        "labelIds": "={{ [$('Libellés Offres').first().json.processed] }}"
+      },
+      "name": "Marquer traité",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "JobBrewGmail0001",
+          "name": "Gmail (JobBrew)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-passage-19"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Report of the run (decision 0047): what failed in n8n, and what n8n counted.\n// Laravel counts the offers itself; it also knows the errors of the pages it was sent.\nconst run = $('Passer ?').first().json;\n\nfunction outputs(name) {\n  if (!$(name).isExecuted) return [];\n  const items = [];\n  for (let run = 0; run < 1000; run++) {\n    let batch;\n    try { batch = $(name).all(0, run); } catch (error) { break; }\n    if (!Array.isArray(batch)) break;\n    items.push(...batch);\n  }\n  return items;\n}\n\nfunction message(error) {\n  if (!error) return 'Erreur sans message.';\n  const parts = [error.message, error.description].filter((part) => typeof part === 'string' && part !== '');\n  return parts.length ? parts.join(' : ') : JSON.stringify(error);\n}\n\nconst errors = [];\nconst add = (context, text) => errors.push({ context, message: String(text).slice(0, 5000) });\n\nfor (const item of outputs('Premières pages')) if (item.json.error) add('Robot France Travail', 'Recherches non lues : ' + message(item.json.error));\nfor (const item of outputs('Transmettre à Laravel')) if (item.json.error) add('Robot France Travail', 'Page non transmise à Laravel : ' + message(item.json.error));\nfor (const item of outputs('Libellés Offres')) if (item.json.ok === false) add('Gmail', item.json.error);\nfor (const item of outputs('E-mails à traiter')) if (item.json.error) add('Gmail', 'E-mails non lus : ' + message(item.json.error));\nfor (const item of outputs('Envoyer à Laravel')) if (item.json.error) add('Gmail', 'E-mail non transmis à Laravel (il reste sans « Offres/traité » et sera relu) : ' + message(item.json.error));\nfor (const item of outputs('Marquer traité')) if (item.json.error) add('Gmail', 'Libellé « Offres/traité » non posé : ' + message(item.json.error));\n\nconst stats = {\n  pages_read: outputs('Lire la page').length,\n  emails_found: outputs('Envoyer à Laravel').length,\n  emails_accepted: outputs('Marquer traité').length,\n  emails_labelled: outputs('Marquer traité').filter((item) => !item.json.error).length,\n};\n\nreturn [{ json: { run_id: run.run_id, errors, stats } }];\n"
+      },
+      "name": "Bilan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        480
+      ],
+      "id": "jobbrew-passage-20"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://web/api/runs/{{ $json.run_id }}/finish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ errors: $json.errors, stats: $json.stats }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Envoyer le bilan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        480
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "JobBrewApiToken1",
+          "name": "API JobBrew (Laravel)"
+        }
+      },
+      "id": "jobbrew-passage-21"
+    }
+  ],
+  "connections": {
+    "Toutes les 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Faut-il passer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Faut-il passer ?": {
+      "main": [
+        [
+          {
+            "node": "Passer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook run-now": {
+      "main": [
+        [
+          {
+            "node": "Passage demandé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Passage demandé": {
+      "main": [
+        [
+          {
+            "node": "Réponse à Laravel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réponse à Laravel": {
+      "main": [
+        [
+          {
+            "node": "Passer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Passer ?": {
+      "main": [
+        [
+          {
+            "node": "Premières pages",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Libellés Gmail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Bilan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Premières pages": {
+      "main": [
+        [
+          {
+            "node": "Des pages à lire ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Des pages à lire ?": {
+      "main": [
+        [
+          {
+            "node": "Pages à lire",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Pages à lire": {
+      "main": [
+        [
+          {
+            "node": "Lire la page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la page": {
+      "main": [
+        [
+          {
+            "node": "Transmettre à Laravel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transmettre à Laravel": {
+      "main": [
+        [
+          {
+            "node": "Des pages à lire ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Libellés Gmail": {
+      "main": [
+        [
+          {
+            "node": "Libellés Offres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Libellés Offres": {
+      "main": [
+        [
+          {
+            "node": "Libellés trouvés ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Libellés trouvés ?": {
+      "main": [
+        [
+          {
+            "node": "E-mails à traiter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "E-mails à traiter": {
+      "main": [
+        [
+          {
+            "node": "E-mail lu ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail lu ?": {
+      "main": [
+        [
+          {
+            "node": "Envoyer à Laravel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Envoyer à Laravel": {
+      "main": [
+        [
+          {
+            "node": "Accepté ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepté ?": {
+      "main": [
+        [
+          {
+            "node": "Marquer traité",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Bilan": {
+      "main": [
+        [
+          {
+            "node": "Envoyer le bilan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "JobBrewErreurs01",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "tags": []
+}

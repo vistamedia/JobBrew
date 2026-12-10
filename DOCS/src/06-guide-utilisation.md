@@ -16,11 +16,15 @@ Ouvrir http://127.0.0.1:8460 dans le navigateur de l'ordinateur, puis saisir l'a
 
 ## Tableau de bord
 
-Après la connexion, le tableau de bord s'ouvre. À cette étape, il ne montre que le compte connecté et le bouton de déconnexion. Il affichera les nouvelles offres par verdict, les candidatures par statut, les relances dues et le dernier passage.
+Après la connexion, le tableau de bord s'ouvre. L'encart « Dernier passage » donne son heure, son statut, les nouvelles offres de France Travail et des alertes e-mail, et le prochain horaire. **Lancer un passage** en déclenche un tout de suite.
+
+![Tableau de bord](images/tableau-de-bord.png)
+
+Il affichera aussi, aux étapes suivantes, les nouvelles offres par verdict, les candidatures par statut et les relances dues.
 
 ## Veille : les offres
 
-Les offres arrivent de trois sources : l'API France Travail et les alertes e-mail, que n8n transmet à chaque passage (étape 4), et la saisie manuelle. Chacune est gardée en entier et n'est jamais supprimée.
+Les offres arrivent de trois sources : le site de France Travail et les alertes e-mail, que n8n lit à chaque passage, et la saisie manuelle. Chacune est gardée en entier et n'est jamais supprimée.
 
 ### Trier les offres
 
@@ -74,6 +78,49 @@ La colonne « Lecture » dit comment chaque e-mail a été lu : par l'analyseur 
 ![Un e-mail d'alerte et ses offres](images/e-mail-alerte.png)
 
 La fiche d'un e-mail montre les offres qui en sont tirées, son texte, son code HTML et ses en-têtes. Le code HTML s'affiche comme du texte : l'e-mail n'est jamais rendu, ses images de suivi ne se chargent pas.
+
+## Veille : les passages
+
+Le robot passe cinq fois par jour, du lundi au samedi (7 h 30, 10 h 30, 13 h 30, 16 h 30, 19 h 30 par défaut). À chaque passage, il lit le site de France Travail et les alertes du libellé Gmail « Offres », depuis le dernier passage réussi : un ordinateur éteint deux jours ne fait perdre aucune offre.
+
+### Le journal
+
+Le menu « Veille » > « Passages » liste les passages, du plus récent au plus ancien. La liste se met à jour toute seule.
+
+![Journal des passages](images/passages-liste.png)
+
+- **Déclencheur** : « Planifié » (horaire), « Manuel » (bouton) ou « Rattrapage » (démarrage de l'ordinateur plus de 2 heures après le dernier passage réussi).
+- **Statut** : « En cours », « Réussi », « Partiel » (une source a échoué, ou le robot a atteint son plafond de 200 requêtes), « Échec » (rien n'a pu être lu, ou n8n s'est arrêté pendant le passage).
+- **France Travail** et **Alertes e-mail** : les nouvelles offres parmi celles reçues.
+- **Lancer un passage** déclenche un passage tout de suite. JobBrew affiche son numéro, ou la raison s'il ne part pas : un passage déjà en cours, n8n arrêté, workflow inactif.
+- **Relancer**, sur un passage en échec ou partiel, lance un nouveau passage qui reprend depuis le dernier passage réussi.
+
+Un passage planifié en échec n'est pas retenté toutes les demi-heures : il attend l'horaire suivant, ou « Relancer ».
+
+### La fiche d'un passage
+
+![Un passage](images/passage-fiche.png)
+
+- **Offres par source** : offres reçues, nouvelles (dont filtrées), déjà connues (dont republiées), hors recherche, encore en file d'attente. « Hors recherche » : une fiche France Travail lue pour son intitulé, mais sans aucun de vos mots-clés dans son texte complet ; elle est gardée sans devenir une offre.
+- **Robot France Travail** : pages de résultats lues, offres listées, offres jamais vues, fiches lues ou ignorées, requêtes faites au site.
+- **E-mails d'alerte** : e-mails reçus pendant le passage, lus par un analyseur, en attente, ou d'un format encore inconnu.
+- **Erreurs** : chaque erreur avec son heure et son origine.
+- **Exécution n8n** : ouvre l'exécution dans l'éditeur de n8n, pour le détail technique.
+- **Offres vues par le robot** : chaque offre vue pour la première fois dans les pages de France Travail, avec la décision du robot et sa raison : lue pour un mot-clé, pour un mot de l'intitulé, parce qu'elle complète une offre d'alerte ; ignorée parce que déjà connue, écartée par un filtre (par exemple une stack Java), sans mot-clé, ou laissée au passage suivant à cause du plafond. L'intitulé ouvre l'offre sur le site de France Travail.
+
+![Un passage avec une erreur](images/passage-erreur.png)
+
+Sans compte Google connecté dans n8n, chaque passage est partiel avec l'erreur « Libellés Gmail illisibles » : voir le guide d'installation, section « Gmail et alertes ».
+
+### Les recherches France Travail
+
+Le menu « Réglages » > « Recherches France Travail » règle ce que le robot lit sur le site.
+
+![Une recherche France Travail](images/recherche-france-travail.png)
+
+- **Ce que le robot demande au site** : le lieu (code INSEE d'une commune et son rayon, ou numéro de département suivi de D), le domaine professionnel (Informatique / Télécommunication par défaut) et les contrats. Le site ferme aux robots la recherche par mots-clés : le robot ne s'en sert pas.
+- **Ce que Laravel garde** : une offre est lue en entier si son intitulé ou son extrait contient un **mot-clé**, ou si son intitulé contient un **mot large** ; dans ce second cas, elle n'est gardée que si son texte complet contient un mot-clé.
+- Une recherche se désactive ; elle n'est jamais supprimée.
 
 ## Profil maître
 
@@ -137,7 +184,12 @@ L'écran « Historique » liste toutes les modifications et suppressions du prof
 
 ## Paramètres
 
-Le menu « Réglages » > « Paramètres » règle, pour l'instant, la détection des republications : le seuil de similarité au-dessus duquel deux textes désignent la même offre (90 %), et les seuils du badge « Ancienne ou recyclée » (60 jours en ligne, 3 republications). Les horaires de passage, les notifications et le pilote d'IA s'y ajouteront aux étapes 4 à 6.
+Le menu « Réglages » > « Paramètres » règle :
+
+- **Passages** : les horaires (au format HH:MM, Entrée après chacun) et les jours. Le message d'enregistrement donne le prochain passage.
+- **Republications et offres recyclées** : le seuil de similarité au-dessus duquel deux textes désignent la même offre (90 %), et les seuils du badge « Ancienne ou recyclée » (60 jours en ligne, 3 republications).
+
+Les notifications et le pilote d'IA s'y ajouteront aux étapes 5 et 6.
 
 ![Paramètres](images/parametres.png)
 
@@ -145,7 +197,6 @@ Le menu « Réglages » > « Paramètres » règle, pour l'instant, la détectio
 
 | Tâche | Étape |
 | --- | --- |
-| Lancer un passage et consulter le journal des passages | 4 |
 | Lire l'analyse d'une offre et son tableau des écarts | 5 |
 | Régler les notifications et la plage silencieuse | 6 |
 | Préparer un dossier de réponse, choisir et modifier une version de lettre | 7 |

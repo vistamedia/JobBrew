@@ -9,7 +9,7 @@ Ce document reprend le cahier des charges du 9 décembre 2026 et suit ses évolu
 Ces règles priment sur tout le reste.
 
 - **Validation humaine obligatoire.** Le système n'envoie aucune candidature, aucun message, et ne remplit aucun formulaire. Emmanuel lit, corrige, valide et envoie lui-même.
-- **Sources autorisées uniquement.** API officielle de France Travail, alertes e-mail des sites d'emploi, saisie manuelle. Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle, Free-Work ou d'autres sites : leurs conditions d'utilisation l'interdisent.
+- **Sources autorisées uniquement.** Site de France Travail, lu par un robot transparent qui respecte son fichier robots.txt (l'API « Offres d'emploi » n'est plus proposée, décision 0045), alertes e-mail des sites d'emploi, saisie manuelle. Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle, Free-Work ou d'autres sites : leurs conditions d'utilisation l'interdisent.
 - **Conservation intégrale.** Chaque offre récupérée est gardée en entier, avec la réponse brute de l'API ou l'e-mail d'origine. Elle n'est jamais supprimée : Emmanuel peut la relire après son retrait du site.
 - **Le profil maître fait foi.** Compétences, niveaux, expériences, critères et interdits viennent du profil maître d'Emmanuel, chargé en base. Aucun texte généré ne contient un fait absent du profil maître.
 - **Tout tourne en local**, dans Docker, sur l'ordinateur d'Emmanuel. Seules sortent les requêtes vers les sources, l'API d'IA et les notifications.
@@ -21,7 +21,7 @@ La V1 couvre la veille, la rédaction et le suivi des candidatures.
 
 **Inclus**
 
-- Collecte : API France Travail, alertes e-mail lues dans Gmail, saisie manuelle d'une offre (lien et texte collé) ; conservation intégrale de chaque offre et de chaque e-mail reçu.
+- Collecte : site de France Travail (robot), alertes e-mail lues dans Gmail, saisie manuelle d'une offre (lien et texte collé) ; conservation intégrale de chaque offre et de chaque e-mail reçu.
 - Dédoublonnage, filtres rédhibitoires, analyse et verdict par IA.
 - Alerte immédiate pour chaque nouvelle offre « Oui », résumé à chaque passage.
 - Back-office Filament : offres, fiche offre avec tableau des écarts, suivi des candidatures, relances, profil maître, journal des passages, paramètres.
@@ -32,24 +32,31 @@ La V1 couvre la veille, la rédaction et le suivi des candidatures.
 
 - L'envoi de candidatures, quelle que soit la version.
 - La génération d'un CV PDF adapté à chaque offre (prévue en V2).
-- La lecture des pages web des offres en dehors de l'API France Travail.
+- La lecture des pages web des offres ailleurs que sur le site de France Travail.
 - La prospection d'agences et d'entreprises pour la niche Joomla.
 - Le multi-utilisateur et l'hébergement sur un serveur distant.
 
 ## Sources des offres
 
-Trois sources alimentent l'outil. L'API France Travail donne des offres complètes, les alertes e-mail donnent des extraits, et la saisie manuelle complète le reste.
+Trois sources alimentent l'outil. Le site de France Travail donne des offres complètes, les alertes e-mail donnent des extraits, et la saisie manuelle complète le reste.
 
-### API France Travail « Offres d'emploi »
+### Site de France Travail
 
-- Les recherches sont définies dans l'application et lues à chaque passage :
-  - mots-clés : PHP, Laravel, Joomla, Symfony, développeur web, chef de projet technique, lead developer ;
+L'API « Offres d'emploi » de France Travail n'est plus proposée depuis l'automne 2026 (« le temps d'une analyse des modalités de distribution et de réutilisation du service »). Un robot lit donc le site public, à chaque passage (décision 0045).
+
+- Les recherches sont définies dans l'application (« Réglages > Recherches France Travail ») et lues à chaque passage :
   - lieux : Paris et 10 km, Bouches-du-Rhône ;
+  - domaine : Informatique / Télécommunication ;
   - contrats : CDI et CDD ;
+  - mots-clés : PHP, Laravel, Joomla, Symfony, développeur web, chef de projet technique, lead developer ;
   - période : offres publiées depuis le dernier passage réussi.
-- Les offres APEC, Indeed, HelloWork ou Cadremploi relayées par France Travail arrivent par ce canal quand le partenaire l'autorise.
-- L'offre arrive complète (description, entreprise, contrat, salaire) : elle est analysée automatiquement.
-- Si France Travail répond « trop de requêtes », le passage marque une pause puis reprend ; il reste marqué « partiel ».
+- Le site ferme aux robots la recherche par mots-clés : le robot lit les pages de résultats par domaine, lieu et contrat, triées par date, et s'arrête dès qu'une page ne contient plus d'offre inconnue.
+- Il lit la fiche complète d'une offre seulement si son intitulé ou son extrait contient un mot-clé, si son intitulé contient un mot large (« développeur », « full stack », « web »…), ou si elle correspond à une offre d'alerte qui attend son texte. Une offre lue pour un mot large n'est gardée que si son texte complet contient un mot-clé.
+- Les offres écartées d'office par un filtre rédhibitoire, d'après leur intitulé, leur contrat et leur lieu, ne sont pas lues.
+- Le robot se présente sous le nom JobBrew, attend 3 secondes entre deux requêtes, ne lit que des pages ouvertes aux robots et s'arrête à 200 requêtes par passage ; une recherche interrompue par ce plafond reprend au passage suivant là où elle s'était arrêtée. Pour chaque offre vue, l'écran du passage dit pourquoi sa fiche a été lue ou non.
+- Les offres APEC, Indeed, HelloWork ou Cadremploi relayées par France Travail arrivent par ce canal.
+- L'offre arrive complète (description, entreprise, contrat, salaire, compétences) : elle est analysée automatiquement.
+- Si une page ne peut être lue, l'erreur est notée et le passage est marqué « partiel ».
 
 ### Alertes e-mail lues dans Gmail
 
@@ -61,7 +68,7 @@ Les alertes des sites d'emploi arrivent dans la boîte Gmail d'Emmanuel. Un filt
 | Free-Work | PHP, Joomla et n8n, en CDI, toute la France | Chaque matin |
 | Welcome to the Jungle | Alertes fermées par le site pendant sa refonte | Aucune pour l'instant |
 
-- À chaque passage, n8n lit les e-mails du libellé « Offres » pas encore traités, les transmet à l'application, puis leur applique le libellé « Offres/traité ».
+- À chaque passage, n8n lit les e-mails du libellé « Offres » qui n'ont pas « Offres/traité », lus ou non, les transmet à l'application, puis leur applique le libellé « Offres/traité » une fois l'e-mail accepté. Un e-mail refusé reste sans ce libellé et sera relu au passage suivant.
 - L'application extrait les offres de chaque alerte (souvent plusieurs par e-mail) : intitulé, entreprise, lieu, lien, extrait. La plateforme se reconnaît au domaine de l'expéditeur. Un e-mail sans offre, comme une newsletter, est marqué traité avec zéro offre, même s'il cite des offres sans rapport avec une alerte.
 - LinkedIn donne l'intitulé, l'entreprise et le lieu ; Free-Work donne l'intitulé, les contrats, le salaire et le lieu, mais pas l'entreprise.
 - Un e-mail d'une plateforme encore inconnue (Welcome to the Jungle) est gardé tel quel ; le repli IA le lira à l'étape 5.
@@ -86,8 +93,10 @@ Le robot passe cinq fois par jour, du lundi au samedi, et prévient Emmanuel dan
 
 - Horaires par défaut : 7 h 30, 10 h 30, 13 h 30, 16 h 30 et 19 h 30, modifiables dans les paramètres.
 - Un bouton « Lancer un passage » déclenche un passage immédiat.
-- Un passage traite toutes les sources, puis enregistre son bilan : compteurs par source, erreurs.
-- Si l'ordinateur était éteint, le passage suivant reprend depuis le dernier passage réussi : rien n'est perdu. Au démarrage, si le dernier passage réussi date de plus de deux heures, un passage est lancé aussitôt.
+- n8n se réveille toutes les 30 minutes et demande à l'application s'il doit passer : oui si un horaire est atteint depuis le dernier passage réussi et n'a pas encore été tenté. Un passage en échec est retenté à l'horaire suivant, ou tout de suite par « Relancer ».
+- Jamais deux passages à la fois. Un passage resté « en cours » plus d'une heure (n8n arrêté, ordinateur en veille) est marqué en échec.
+- Un passage traite toutes les sources, puis enregistre son bilan : compteurs par source (reçues, nouvelles, filtrées, déjà connues, hors recherche), erreurs, statut (réussi, partiel, échec).
+- Si l'ordinateur était éteint, le passage suivant reprend depuis le dernier passage réussi : rien n'est perdu. Au démarrage, si le dernier passage réussi date de plus de deux heures, un passage de rattrapage est lancé aussitôt.
 
 **Notifications**
 
@@ -123,7 +132,7 @@ flowchart TD
 - Chaque offre est ramenée aux mêmes champs : intitulé, entreprise, lieu, contrat, télétravail, salaire (texte brut, minimum et maximum annuels bruts quand ils sont lisibles), date de publication, source, lien d'origine sans paramètres de suivi. Un tarif journalier n'est pas un salaire.
 - Deux offres sont la même si elles ont le même identifiant source, le même lien, ou la même empreinte (entreprise, intitulé et ville normalisés). Sans entreprise, il n'y a pas d'empreinte : trop d'offres la partageraient.
 - Une offre vue sur une autre source est un doublon : elle s'ajoute comme nouvelle apparition de l'offre existante, sans nouvelle analyse ni notification. L'offre existante reçoit ce qui lui manquait (entreprise, salaire, texte complet), sans rien perdre.
-- Une offre d'alerte retrouvée sur France Travail reçoit le texte de l'API et devient complète.
+- Une offre d'alerte retrouvée sur France Travail (même entreprise, même intitulé, même ville) reçoit le texte du site et devient complète.
 
 ### Republications
 
@@ -169,14 +178,15 @@ Filament est le poste de travail d'Emmanuel, en français, avec un seul compte.
 | Écran | Contenu | Actions |
 | --- | --- | --- |
 | Connexion | Adresse e-mail et mot de passe ; ni inscription ni « mot de passe oublié » | Se connecter |
-| Tableau de bord | Nouvelles offres depuis la veille par verdict, candidatures par statut, relances dues, dernier passage | Lancer un passage |
+| Tableau de bord | Dernier passage (heure, statut, nouvelles offres) et prochain horaire ; à venir : nouvelles offres depuis la veille par verdict, candidatures par statut, relances dues | Lancer un passage |
 | Offres | Liste triée par date puis score ; filtres verdict, statut, source, période, offres recyclées, écartées | Ouvrir l'offre, saisir une offre, coller l'offre complète, relancer l'analyse, écarter, restaurer |
 | Fiche offre | Texte intégral et ses versions, e-mail ou réponse API d'origine, tableau exigence / niveau demandé / niveau d'Emmanuel / preuve / écart, raison du verdict, sources où l'offre apparaît. Onglet « Dossier de réponse » | Coller l'offre complète, préparer le dossier, régénérer une version avec une consigne, choisir, modifier, copier une version, télécharger le CV recommandé, valider, marquer envoyée |
 | E-mails d'alerte | E-mails reçus, comment chacun a été lu, offres extraites, texte, code HTML et en-têtes (jamais rendus) | Ouvrir |
 | Candidatures | Suivi par statut, en liste et en tableau Kanban ; dates d'envoi et de relance ; notes | Changer de statut, exporter les démarches en CSV |
 | Profil maître | Compétences et niveaux, expériences, critères, filtres, termes interdits, versions du CV ; historique des modifications | Modifier ; chaque modification garde la version précédente, qui peut être comparée et restaurée |
-| Passages | Journal des passages, compteurs par source, erreurs | Relancer un passage en échec |
-| Paramètres | Horaires, canal de notification, plage silencieuse, pilote et modèle d'IA, budget mensuel, plafond d'appels par jour, seuils d'offre recyclée, consommation du mois | Modifier |
+| Passages | Journal des passages, compteurs par source, robot France Travail, e-mails, erreurs, offres vues par le robot avec la raison de leur lecture | Lancer un passage, relancer un passage en échec ou partiel |
+| Recherches France Travail | Lieu, rayon, domaine, contrats, mots-clés et mots larges de chaque recherche | Créer, modifier, désactiver |
+| Paramètres | Horaires et jours de passage, canal de notification, plage silencieuse, pilote et modèle d'IA, budget mensuel, plafond d'appels par jour, seuils d'offre recyclée, consommation du mois | Modifier |
 
 - « Marquer envoyée » enregistre la date d'envoi et calcule la relance à 10 jours. Rien n'est envoyé par l'application.
 - L'export CSV des démarches contient : date, entreprise, poste, lien, source, statut. Il sert de justificatif pour France Travail.
@@ -209,20 +219,18 @@ Après chaque génération, l'application cherche les termes interdits du profil
 | 1. Socle Docker | Conteneurs, Laravel et Filament, connexion, `Makefile`, documentation et `make docs` | Livrée |
 | 2. Données et profil maître | Modèle de données, profil maître dans Filament avec son historique, données de démonstration | Livrée |
 | 3. Ingestion | API d'ingestion, conservation intégrale, normalisation, dédoublonnage, filtres, analyseurs d'alertes, écrans des offres | Livrée |
-| 4. Workflows n8n | Passages planifiés, France Travail, Gmail, rattrapage | À venir |
+| 4. Workflows n8n | Passages planifiés et manuels, robot France Travail, Gmail, rattrapage, journal des passages | Livrée |
 | 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, verdicts, scores, budget | À venir |
 | 6. Notifications | Alertes, résumés, relances, plage silencieuse | À venir |
 | 7. Dossier de réponse et suivi | Dossiers, versions de lettre, candidatures, export CSV | À venir |
 | 8. Vitrine | README, captures, intégration continue | À venir |
 
-À l'étape 3, sont en service :
+À l'étape 4, sont en service :
 
-- la connexion, et un tableau de bord encore vide ;
+- la connexion, et un tableau de bord avec le dernier passage ;
 - les écrans du profil maître et leur historique ;
-- l'API qui reçoit les réponses de France Travail et les e-mails d'alerte, avec leur conservation intégrale ;
-- la normalisation, le dédoublonnage et les republications ;
-- les six filtres rédhibitoires ;
-- les analyseurs LinkedIn et Free-Work ;
-- les écrans « Offres » (liste, fiche, saisie, collage du texte complet), « E-mails d'alerte » et « Paramètres ».
+- les passages : planifiés cinq fois par jour, manuels, de rattrapage ; le robot du site de France Travail ; la lecture des alertes Gmail ; le journal des passages ;
+- la conservation intégrale, la normalisation, le dédoublonnage, les republications, les six filtres rédhibitoires, les analyseurs LinkedIn et Free-Work ;
+- les écrans « Offres » (liste, fiche, saisie, collage du texte complet), « E-mails d'alerte », « Passages », « Recherches France Travail » et « Paramètres ».
 
-Les offres complètes qui franchissent les filtres attendent l'analyse de l'étape 5 (« À analyser ») ; n8n appellera l'API à l'étape 4.
+Les offres complètes qui franchissent les filtres attendent l'analyse de l'étape 5 (« À analyser »). La lecture de Gmail attend qu'Emmanuel connecte son compte Google dans n8n (guide d'installation).

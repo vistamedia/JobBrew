@@ -2,7 +2,7 @@
 
 - **Date** : 2026-12-10
 - **Étape** : 1 — Socle Docker
-- **Statut** : validée (cahier des charges)
+- **Statut** : validée (cahier des charges) ; assouplie pour le seul site de France Travail par la décision 0045
 
 ## Contexte
 
@@ -38,3 +38,4 @@ Option A, imposée par le cahier des charges et règle absolue de `CLAUDE.md`.
 - Verdict provisoire « À compléter » pour les offres d'alerte, action « Coller l'offre complète » dans Filament, recherche ciblée sur France Travail.
 - Le système n'ouvre jamais les liens des alertes ; il les garde tels quels.
 - Retour en arrière exclu : c'est une règle absolue.
+- Étape 4 : l'API France Travail n'étant plus proposée, Emmanuel a autorisé la lecture du site de France Travail, et de lui seul, par un robot transparent qui respecte robots.txt (décision 0045). LinkedIn, Welcome to the Jungle et Free-Work restent exclus.

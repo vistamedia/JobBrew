@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\ApplicationStatus;
 use App\Enums\OfferCompleteness;
 use App\Enums\OfferTextSource;
+use App\Enums\RunStatus;
+use App\Enums\RunTrigger;
 use App\Enums\SightingKind;
 use App\Enums\SourceType;
 use App\Enums\Verdict;
@@ -20,6 +22,9 @@ use App\Models\OfferPayload;
 use App\Models\OfferSighting;
 use App\Models\OfferText;
 use App\Models\ProfileSetting;
+use App\Models\Run;
+use App\Models\SearchQuery;
+use App\Models\SearchResult;
 use App\Models\Source;
 use App\Profile\ProfileImporter;
 use Carbon\CarbonInterface;
@@ -30,8 +35,8 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Fictional profile, companies, offers and alert e-mails for the demonstration
- * and the screenshots ("make seed-demo", decision 0030).
+ * Fictional profile, companies, offers, alert e-mails, France Travail searches
+ * and runs for the demonstration and the screenshots ("make seed-demo", decision 0030).
  *
  * Loads only into an empty database, so it never mixes with real data. The
  * verdicts and scores stand for the analysis of step 5; links, fingerprints and
@@ -51,14 +56,75 @@ class DemoSeeder extends Seeder
             $this->copyDemoCvFiles();
             $importer->importFile((string) config('jobbrew.profile.demo_path'));
             $this->seedOffers($this->seedAlertEmails());
+            $this->seedRuns();
         });
 
         $this->command?->info(sprintf(
-            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d e-mails d\'alerte, %d candidatures.',
+            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d e-mails d\'alerte, %d candidatures, %d passages.',
             Offer::query()->count(),
             AlertEmail::query()->count(),
             Application::query()->count(),
+            Run::query()->count(),
         ));
+    }
+
+    /**
+     * Fictional searches of the robot and four runs: failed, partial, retried, scheduled (database/data/demo-runs.json).
+     */
+    private function seedRuns(): void
+    {
+        $data = json_decode(File::get(database_path('data/demo-runs.json')), true, flags: JSON_THROW_ON_ERROR);
+        $source = Source::query()->where('type', SourceType::FranceTravail)->firstOrFail();
+
+        // The migration inserts Emmanuel's searches; the demonstration searches around Camille's places.
+        SearchQuery::query()->update(['active' => false]);
+        $searches = array_map(fn (array $search): SearchQuery => SearchQuery::query()->create([...$search, 'active' => true]), $data['searches']);
+
+        $runs = [];
+        $lastSuccess = null;
+
+        foreach ($data['runs'] as $index => $item) {
+            $startedAt = now()->subMinutes((int) round($item['started_hours_ago'] * 60))->startOfMinute();
+            $finishedAt = $startedAt->copy()->addMinutes($item['minutes'])->addSeconds(12);
+
+            // Fixed numbers, so the screenshots do not change from one "make docs" to the next (empty database only).
+            $run = Run::query()->forceCreate([
+                'id' => $index + 1,
+                'trigger' => RunTrigger::from($item['trigger']),
+                'n8n_execution_id' => $item['execution'],
+                'retry_of_id' => isset($item['retry_of']) ? $runs[$item['retry_of']]->id : null,
+                'started_at' => $startedAt,
+                'finished_at' => $finishedAt,
+                'status' => RunStatus::from($item['status']),
+                'since' => $lastSuccess?->started_at ?? $startedAt->copy()->subDay(),
+                'counts' => $item['counts'],
+                'errors' => array_map(fn (array $error): array => [
+                    'at' => $startedAt->copy()->addMinutes($error['minutes'])->toIso8601String(),
+                    'context' => $error['context'],
+                    'message' => $error['message'],
+                ], $item['errors']),
+            ]);
+
+            foreach ($item['results'] ?? [] as $result) {
+                SearchResult::query()->create([
+                    ...$result,
+                    'source_id' => $source->id,
+                    'search_query_id' => $searches[0]->id,
+                    'excerpt' => null,
+                    'published_on' => $startedAt->copy()->startOfDay(),
+                    'first_run_id' => $run->id,
+                    'first_seen_at' => $startedAt,
+                    'last_seen_at' => $startedAt,
+                    'fetched_at' => str_starts_with($result['decision'], 'fetched') ? $startedAt : null,
+                ]);
+            }
+
+            $runs[$item['key']] = $run;
+
+            if ($run->status === RunStatus::Succeeded) {
+                $lastSuccess = $run;
+            }
+        }
     }
 
     private function copyDemoCvFiles(): void
