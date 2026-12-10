@@ -32,3 +32,12 @@ Statuts : **proposée** (Claude Code a décidé seul, à relire), **validée** (
 | [0024](0024-traductions-francaises.md) | Traductions françaises de Laravel | Laravel Lang en développement, fichiers publiés dans `lang/fr` | `laravel-lang/common` ; traduire à la main | proposée | 1 |
 | [0025](0025-reglages-de-n8n.md) | Réglages de n8n | Télémétrie coupée, cookie adapté au HTTP local, clé de chiffrement dans `.env` | Réglages par défaut ; proxy HTTPS local | proposée | 1 |
 | [0026](0026-organisation-des-tests.md) | Organisation des tests | Suites `Unit`, `Feature`, `Integration`, `Browser` ; groupe `docs` à part | Une seule suite | proposée | 1 |
+| [0027](0027-profil-importe-une-fois.md) | Profil importé une fois, puis modifié dans Filament | Second import refusé | Réimport qui remplace ; fusion | proposée | 2 |
+| [0028](0028-correspondance-du-profil-avec-les-tables.md) | Correspondance du fichier du profil avec les tables | Tout garder : chaque réglage en ligne JSON, colonnes `key`, `title`, `audience` pour les CV | Seulement les champs du cahier ; un seul objet JSON | proposée | 2 |
+| [0029](0029-historique-du-profil.md) | Historique du profil maître | Table `profile_revisions`, comparaison et restauration | `spatie/laravel-activitylog` ; lignes versionnées | proposée | 2 |
+| [0030](0030-donnees-de-demonstration.md) | Données de démonstration | Fichiers fictifs versionnés, même import, base vide exigée | Faker ; base séparée | proposée | 2 |
+| [0031](0031-enums.md) | Enums : valeurs en anglais, libellés en français | Onze enums, sept statuts du cahier | Valeurs en français | proposée | 2 |
+| [0032](0032-modele-de-donnees-complet.md) | Modèle de données complet dès l'étape 2 | Toutes les tables, sources insérées par la migration | Chaque table à son étape | proposée | 2 |
+| [0033](0033-reponse-brute-en-texte.md) | Réponse brute de France Travail stockée en texte | `longText`, octet pour octet | Colonne JSON (réordonne les clés) | proposée | 2 |
+| [0034](0034-formulaire-criteres-et-textes.md) | Formulaire « Critères et textes » | Six onglets, fusion sans perte ni ajout | Éditeur JSON ; une ressource par réglage | proposée | 2 |
+| [0035](0035-mode-strict-eloquent.md) | Mode strict d'Eloquent hors production | `Model::shouldBeStrict()` | Comportement par défaut | proposée | 2 |

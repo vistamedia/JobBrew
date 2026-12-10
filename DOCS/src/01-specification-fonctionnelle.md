@@ -162,7 +162,7 @@ Filament est le poste de travail d'Emmanuel, en français, avec un seul compte.
 | Offres | Liste triée par date puis score ; filtres verdict, statut, source, période, offres recyclées | Ouvrir l'offre, coller l'offre complète, relancer l'analyse, écarter |
 | Fiche offre | Texte intégral et ses versions, e-mail ou réponse API d'origine, tableau exigence / niveau demandé / niveau d'Emmanuel / preuve / écart, raison du verdict, sources où l'offre apparaît. Onglet « Dossier de réponse » | Coller l'offre complète, préparer le dossier, régénérer une version avec une consigne, choisir, modifier, copier une version, télécharger le CV recommandé, valider, marquer envoyée |
 | Candidatures | Suivi par statut, en liste et en tableau Kanban ; dates d'envoi et de relance ; notes | Changer de statut, exporter les démarches en CSV |
-| Profil maître | Compétences et niveaux, expériences, critères, filtres, termes interdits, versions du CV | Modifier ; chaque modification garde la version précédente |
+| Profil maître | Compétences et niveaux, expériences, critères, filtres, termes interdits, versions du CV ; historique des modifications | Modifier ; chaque modification garde la version précédente, qui peut être comparée et restaurée |
 | Passages | Journal des passages, compteurs par source, erreurs | Relancer un passage en échec |
 | Paramètres | Horaires, canal de notification, plage silencieuse, pilote et modèle d'IA, budget mensuel, plafond d'appels par jour, seuils d'offre recyclée, consommation du mois | Modifier |
 
@@ -195,7 +195,7 @@ Après chaque génération, l'application cherche les termes interdits du profil
 | Étape | Livrable | État |
 | --- | --- | --- |
 | 1. Socle Docker | Conteneurs, Laravel et Filament, connexion, `Makefile`, documentation et `make docs` | Livrée |
-| 2. Données et profil maître | Modèle de données, profil maître dans Filament, données de démonstration | À venir |
+| 2. Données et profil maître | Modèle de données, profil maître dans Filament avec son historique, données de démonstration | Livrée |
 | 3. Ingestion | API d'ingestion, conservation intégrale, normalisation, dédoublonnage, filtres, analyseurs d'alertes | À venir |
 | 4. Workflows n8n | Passages planifiés, France Travail, Gmail, rattrapage | À venir |
 | 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, verdicts, scores, budget | À venir |
@@ -203,4 +203,4 @@ Après chaque génération, l'application cherche les termes interdits du profil
 | 7. Dossier de réponse et suivi | Dossiers, versions de lettre, candidatures, export CSV | À venir |
 | 8. Vitrine | README, captures, intégration continue | À venir |
 
-À l'étape 1, seule la page de connexion et un tableau de bord vide sont en service.
+À l'étape 2, sont en service : la connexion, un tableau de bord encore vide, les écrans du profil maître (compétences, expériences, critères et textes, versions du CV) et leur historique.

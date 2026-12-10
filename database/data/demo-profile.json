@@ -1,0 +1,201 @@
+{
+    "schema_version": 1,
+    "exported_at": "2026-12-10",
+    "source": "Profil de démonstration de JobBrew (personne fictive)",
+    "notice": "Données fictives, chargées par make seed-demo pour la démonstration et les captures d'écran. Toute ressemblance avec une personne réelle serait fortuite.",
+    "identity": {
+        "name": "Camille Laurent",
+        "available": "Disponible immédiatement",
+        "languages": [
+            { "language": "Français", "level": "langue maternelle" },
+            { "language": "Anglais", "level": "lu et écrit, technique" },
+            { "language": "Espagnol", "level": "notions" }
+        ],
+        "video_calls": "Entretiens en visioconférence possibles à tout moment"
+    },
+    "settings": {
+        "positioning": {
+            "summary": "Développeuse PHP depuis douze ans, spécialisée Laravel, à l'aise de la base de données à l'interface d'administration, habituée aux petites équipes.",
+            "strengths": [
+                { "label": "Laravel au quotidien", "text": "Applications métier en production depuis 2016, de la conception aux mises à jour." },
+                { "label": "Relation client", "text": "Recueil des besoins et démonstrations auprès d'utilisateurs non techniques." },
+                { "label": "Qualité", "text": "Tests automatisés systématiques, revues de code, intégration continue." }
+            ]
+        },
+        "pitch": "Développeuse Laravel autonome, je conçois des applications métier fiables et je sais les expliquer à ceux qui s'en servent.",
+        "target_roles": [
+            { "title": "Développeuse PHP / Laravel", "priority": 1, "cv_version": "developer" },
+            { "title": "Développeuse full stack PHP", "priority": 2, "cv_version": "developer" },
+            { "title": "Responsable technique en PME", "priority": 3, "cv_version": "sme" }
+        ],
+        "locations": [
+            { "label": "Lyon", "city": "Lyon", "postcode": "69001", "radius_km": 20, "note": "Trajets en transports en commun" },
+            { "label": "Grenoble", "city": "Grenoble", "postcode": "38000", "radius_km": 10, "note": "Possible avec deux jours de télétravail" },
+            { "label": "Télétravail complet", "note": "Partout en France" }
+        ],
+        "contracts": {
+            "preferred": ["CDI"],
+            "accepted": ["CDI", "CDD"],
+            "excluded": ["freelance", "portage salarial", "stage", "alternance"],
+            "note": "Un CDD de plus de six mois est envisageable."
+        },
+        "working_time": "temps plein",
+        "salary": {
+            "currency": "EUR",
+            "basis": "brut annuel",
+            "floor": 38000,
+            "target_min": 45000,
+            "target_max": 52000
+        },
+        "companies": {
+            "size": "PME ou ETI",
+            "sector": "indifférent",
+            "consulting_firms_accepted": false,
+            "note": "Préférence pour un éditeur de logiciel ou une équipe interne."
+        },
+        "exclusion_filters": [
+            { "key": "infrastructure", "rule": "Poste centré sur l'infrastructure, les systèmes ou le DevOps." },
+            { "key": "non_php_stack", "rule": "Stack principale autre que PHP : Java, .NET, Python, Go." },
+            { "key": "unmastered_framework", "rule": "Framework non maîtrisé exigé à un niveau confirmé : Symfony, React, Angular." },
+            { "key": "contract", "rule": "Freelance, portage, stage ou alternance." },
+            { "key": "location", "rule": "Hors de Lyon et 20 km et de Grenoble et 10 km, sans télétravail complet." },
+            { "key": "salary", "rule": "Salaire maximum affiché sous 38 000 € brut par an." }
+        ],
+        "not_claimed": [
+            "Administration de serveurs en production",
+            "Développement d'applications mobiles natives",
+            "Management d'une équipe de plus de trois personnes"
+        ],
+        "education": [
+            { "year": 2014, "degree": "Licence professionnelle Développement web", "school": "IUT fictif de Lyon", "equivalent": "Bac + 3" },
+            { "year": 2012, "degree": "DUT Informatique", "school": "IUT fictif de Lyon" }
+        ],
+        "verdict_rules": {
+            "dedupe": "Une offre vue sur plusieurs sites n'est analysée qu'une fois.",
+            "Oui": "Toutes les exigences couvertes, au plus un petit écart, critères respectés.",
+            "Peut-être": "Un écart net, ou un critère à négocier.",
+            "Non": "Un critère rédhibitoire, ou deux écarts nets."
+        },
+        "pace": "Cinq candidatures soignées par semaine au plus.",
+        "writing_rules": {
+            "letter": {
+                "length_words": [150, 200],
+                "address": "vouvoiement",
+                "tone": "direct et sobre",
+                "signature": "Camille Laurent",
+                "must_include": [
+                    "Une phrase précise sur le poste, tirée de l'offre",
+                    "Une réalisation chiffrée",
+                    "La disponibilité immédiate",
+                    "Une proposition d'échange"
+                ],
+                "must_not": [
+                    "Répéter le CV",
+                    "Affirmer quoi que ce soit sur l'entreprise qui ne figure pas dans l'offre",
+                    "Utiliser des formules toutes faites"
+                ]
+            },
+            "cv": {
+                "choose": "Version développeuse pour un poste technique, version PME pour un poste à responsabilités, version ATS pour un formulaire en ligne.",
+                "allowed": ["Réorganiser les réalisations", "Mettre en avant une compétence de l'offre", "Raccourcir"],
+                "forbidden": ["Inventer une compétence", "Gonfler un niveau", "Changer une date"]
+            }
+        },
+        "forbidden_rules": [
+            { "subject": "Niveaux", "rule": "Ne jamais présenter une compétence au-dessus de son niveau dans le profil." },
+            { "subject": "Employeurs", "rule": "Ne jamais citer le nom d'un client sous accord de confidentialité." },
+            { "subject": "Chiffres", "rule": "Ne citer que les chiffres présents dans le profil." }
+        ],
+        "forbidden_terms": ["passionnée", "dynamique et motivée", "je me permets", "Client Confidentiel SA", "rockstar"],
+        "tracking": {
+            "statuses": ["à valider", "validée", "envoyée", "relancée", "entretien", "refus", "abandonnée"],
+            "follow_up_days": 10
+        }
+    },
+    "skills": [
+        { "position": 1, "name": "PHP", "level": "expert", "proof": "Douze ans de développement PHP, du PHP 5.6 au PHP 8.5." },
+        { "position": 2, "name": "Laravel", "level": "expert", "proof": "Six applications métier Laravel en production, dont un outil de planification utilisé par 300 personnes." },
+        { "position": 3, "name": "MySQL", "level": "avancé", "proof": "Conception de schémas, optimisation de requêtes sur des tables de plusieurs millions de lignes." },
+        { "position": 4, "name": "Filament", "level": "avancé", "proof": "Trois back-offices Filament livrés depuis 2023." },
+        { "position": 5, "name": "Tests automatisés (Pest, PHPUnit)", "level": "avancé", "proof": "Couverture de tests de 85 % sur l'outil de planification." },
+        { "position": 6, "name": "Joomla", "level": "avancé", "proof": "Une vingtaine de sites Joomla créés et maintenus pour des associations." },
+        { "position": 7, "name": "Git et intégration continue", "level": "avancé", "proof": "Mise en place de GitHub Actions dans deux équipes." },
+        { "position": 8, "name": "JavaScript", "level": "intermédiaire", "proof": "Interfaces avec Alpine.js et Livewire." },
+        { "position": 9, "name": "Docker", "level": "intermédiaire", "proof": "Environnements de développement en Docker Compose." },
+        { "position": 10, "name": "n8n", "level": "intermédiaire", "proof": "Automatisation de relances clients avec n8n." },
+        { "position": 11, "name": "Vue.js", "level": "débutant", "proof": "Formation en ligne et un prototype interne." },
+        { "position": 12, "name": "Symfony", "level": "débutant", "proof": "Maintenance ponctuelle d'une application Symfony 6." }
+    ],
+    "experiences": [
+        {
+            "position": 1,
+            "period": "2021 – 2026",
+            "role": "Développeuse Laravel",
+            "organisation": "Planetis Logiciels (fictif)",
+            "achievements": [
+                "Conception et développement d'un outil de planification utilisé par 300 personnes.",
+                "Réduction de 40 % du temps de génération des plannings par l'optimisation des requêtes.",
+                "Mise en place des tests automatisés et de l'intégration continue."
+            ]
+        },
+        {
+            "position": 2,
+            "period": "2017 – 2021",
+            "role": "Développeuse PHP",
+            "organisation": "Agence Ombelle (fictif)",
+            "achievements": [
+                "Développement de quatre applications métier pour des clients PME.",
+                "Ateliers de recueil des besoins avec les utilisateurs.",
+                "Migration de trois projets de PHP 5.6 vers PHP 7.4."
+            ]
+        },
+        {
+            "position": 3,
+            "period": "2014 – 2017",
+            "role": "Développeuse web",
+            "organisation": "Studio Brindille (fictif)",
+            "achievements": [
+                "Création et maintenance d'une vingtaine de sites Joomla.",
+                "Formation des clients à la gestion de leur contenu."
+            ]
+        },
+        {
+            "position": 4,
+            "period": "2012 – 2014",
+            "role": "Développeuse en alternance",
+            "organisation": "Mairie fictive de Villefranche-sur-Saône",
+            "achievements": [
+                "Développement d'un portail de réservation des salles municipales."
+            ]
+        }
+    ],
+    "cv_versions": [
+        {
+            "key": "developer",
+            "name": "CV développeuse",
+            "audience": "Responsables techniques et équipes de développement",
+            "title": "Développeuse PHP / Laravel",
+            "file_path": "storage/app/private/cv/demo/cv-demo-developpeuse.pdf",
+            "target_roles": ["Développeuse PHP / Laravel", "Développeuse full stack PHP"]
+        },
+        {
+            "key": "sme",
+            "name": "CV PME",
+            "audience": "Dirigeants de PME et recruteurs non techniques",
+            "title": "Développeuse et responsable technique",
+            "file_path": "storage/app/private/cv/demo/cv-demo-pme.pdf",
+            "target_roles": ["Responsable technique en PME"]
+        },
+        {
+            "key": "ats",
+            "name": "CV ATS",
+            "audience": "Formulaires en ligne et logiciels de tri automatique",
+            "title": "Développeuse PHP Laravel",
+            "file_path": "storage/app/private/cv/demo/cv-demo-ats.pdf",
+            "target_roles": ["Toutes les candidatures par formulaire"]
+        }
+    ],
+    "pending": [
+        { "subject": "Portfolio", "detail": "Ajouter le lien vers le dépôt de démonstration." }
+    ]
+}

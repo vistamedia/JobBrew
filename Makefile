@@ -10,7 +10,7 @@ ARTISAN := $(EXEC) php artisan
 # Reads a value from .env, falling back to a default (usage: $(call env,KEY,default)).
 env = $(or $(shell grep -E '^$(1)=' .env 2>/dev/null | tail -1 | cut -d= -f2-),$(2))
 
-.PHONY: help up down restart build logs ps shell artisan user test docs backup smoke
+.PHONY: help up down restart build logs ps shell artisan user seed-profile seed-demo test docs backup smoke
 
 help: ## List the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-9s %s\n", $$1, $$2}'
@@ -49,6 +49,12 @@ artisan: ## Run an artisan command (example: make artisan c="migrate:status")
 
 user: ## Create the Filament account, or change its e-mail and password
 	$(COMPOSE) exec -it app php artisan app:account
+
+seed-profile: ## Load the real master profile from storage/app/private/profile.json (once)
+	$(ARTISAN) db:seed --class=ProfileSeeder --force
+
+seed-demo: ## Load the fictional demonstration (profile, offers), into an empty database only
+	$(ARTISAN) db:seed --class=DemoSeeder --force
 
 test: up ## Run every test: Pest, then Pest browser tests (example: make test f=LoginTest)
 	$(EXEC) ./vendor/bin/pest $(if $(f),--filter=$(f),)

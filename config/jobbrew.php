@@ -5,6 +5,14 @@
  */
 return [
 
+    'profile' => [
+        // Real master profile, loaded once by ProfileSeeder; never versioned (decision 0027).
+        'path' => env('PROFILE_PATH', storage_path('app/private/profile.json')),
+
+        // Fictional profile of the demonstration, versioned (decision 0030).
+        'demo_path' => database_path('data/demo-profile.json'),
+    ],
+
     'backup' => [
         // Folder that receives the backups; ./backups on the host, ignored by Git (decision 0018).
         'path' => env('BACKUP_PATH', base_path('backups')),

@@ -2,24 +2,19 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * "php artisan db:seed" without a class does nothing on purpose: the real
+ * profile and the demonstration never go into the same database.
+ *
+ *  - make seed-profile  loads the real master profile (ProfileSeeder);
+ *  - make seed-demo     loads the fictional demonstration (DemoSeeder).
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->command?->warn('Choisissez : « make seed-profile » (profil réel) ou « make seed-demo » (démonstration).');
     }
 }

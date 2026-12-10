@@ -62,13 +62,38 @@ La commande demande le nom affiché, l'adresse e-mail de connexion et un mot de 
 
 Se connecter ensuite sur http://127.0.0.1:8460.
 
-## 5. Créer le compte n8n
+## 5. Charger le profil maître
+
+Le profil maître et les CV ne sont jamais versionnés. Ils se rangent dans `storage/app/private/` :
+
+| Fichier | Contenu |
+| --- | --- |
+| `storage/app/private/profile.json` | Profil maître au format JSON (version de schéma 1) |
+| `storage/app/private/cv/` | PDF des versions du CV, aux chemins indiqués dans le profil |
+
+Puis :
+
+```sh
+make seed-profile
+```
+
+La commande affiche le nombre de compétences, d'expériences, de réglages et de versions du CV importés, et signale un CV introuvable. Elle ne s'exécute qu'une fois : ensuite, le profil se modifie dans JobBrew (menu « Profil maître »), qui garde chaque version précédente.
+
+**Pour essayer sans profil réel**, dans une base vide :
+
+```sh
+make seed-demo
+```
+
+Elle charge le profil fictif de Camille Laurent, huit offres d'entreprises fictives et deux candidatures. Elle refuse une base qui contient déjà un profil ou des offres : la démonstration ne se mélange jamais aux vraies données.
+
+## 6. Créer le compte n8n
 
 À la première visite de http://127.0.0.1:8461, n8n demande de créer son compte propriétaire : adresse e-mail, nom et mot de passe. Ce compte est distinct du compte JobBrew.
 
 `N8N_ENCRYPTION_KEY`, dans `.env`, chiffre les identifiants que n8n conserve. Sans elle, une sauvegarde de n8n est inutilisable : la garder avec les sauvegardes.
 
-## 6. Commandes utiles
+## 7. Commandes utiles
 
 | Commande | Effet |
 | --- | --- |
@@ -81,9 +106,12 @@ Se connecter ensuite sur http://127.0.0.1:8460.
 | `make test` | Lance tous les tests |
 | `make docs` | Régénère le schéma, les captures et les 7 PDF de `DOCS/` |
 | `make backup` | Sauvegarde MySQL et n8n dans `backups/` |
+| `make user` | Crée le compte JobBrew, ou change son adresse et son mot de passe |
+| `make seed-profile` | Charge le profil maître réel, une seule fois |
+| `make seed-demo` | Charge la démonstration fictive, dans une base vide |
 | `make shell` | Ouvre un terminal dans le conteneur de l'application |
 
-## 7. Sauvegardes et restauration
+## 8. Sauvegardes et restauration
 
 Une sauvegarde est faite chaque nuit à 3 h, ou dans l'heure qui suit le démarrage si l'ordinateur était éteint ; `make backup` en fait une à la demande. Chacune est un dossier daté de `backups/`, et les 14 plus récentes sont gardées.
 
@@ -96,21 +124,21 @@ gunzip -c backups/<dossier>/mysql.sql.gz \
 
 Pour restaurer n8n, arrêter n8n (`docker compose stop n8n`), remettre `n8n-database.sqlite` sous le nom `database.sqlite` et le contenu de `n8n-files.tar.gz` dans le volume `jobbrew_n8n_data`, puis relancer avec `make up`. `N8N_ENCRYPTION_KEY` doit être la même qu'au moment de la sauvegarde.
 
-## 8. En cas de problème
+## 9. En cas de problème
 
 - **Un port est déjà pris** (« port is already allocated ») : choisir d'autres ports dans `.env` (`WEB_PORT`, `N8N_PORT`, `MAILPIT_PORT`), puis `make up`.
 - **Un service ne démarre pas** : `make ps` pour voir lequel, puis `make logs s=<service>`.
 - **Repartir de zéro** : `docker compose down -v` supprime aussi les volumes, donc **toutes les données** (offres, candidatures, n8n). Faire une sauvegarde avant.
 
-## 9. Utilisateur sous Linux
+## 10. Utilisateur sous Linux
 
 Les processus de l'application tournent avec l'UID 1000, le même que l'utilisateur de n8n, ce qui permet de sauvegarder son volume. Si l'utilisateur de l'ordinateur a un autre UID, renseigner `APP_UID` et `APP_GID` dans `.env`, puis `make build`. Sous macOS, rien à faire.
 
-## 10. Identifiants France Travail (étape 4)
+## 11. Identifiants France Travail (étape 4)
 
 Compte sur francetravail.io, application abonnée à l'API « Offres d'emploi » : son `client_id` et son `client_secret` seront saisis comme identifiants dans n8n.
 
-## 11. Gmail et alertes (étape 4)
+## 12. Gmail et alertes (étape 4)
 
 - Autoriser n8n à lire Gmail (OAuth Google), avec un accès limité à la lecture et aux libellés.
 - Filtre Gmail, qui garde les alertes hors du spam, les laisse dans la boîte de réception et leur applique le libellé « Offres » :
@@ -121,6 +149,6 @@ from:(jobalerts-noreply@linkedin.com OR free-work.com) -from:(profile@free-work.
 
 - Créer les libellés « Offres » et « Offres/traité ».
 
-## 12. Jeton Claude (étape 5)
+## 13. Jeton Claude (étape 5)
 
 Avec un abonnement Claude Pro ou Max, lancer `claude setup-token` sur l'ordinateur, puis copier le jeton affiché dans `.env` (`CLAUDE_CODE_OAUTH_TOKEN`) et lancer `make restart`. Pour toute autre personne qui installe JobBrew, le pilote `anthropic_api`, avec une clé d'API dans `ANTHROPIC_API_KEY`, est conseillé.

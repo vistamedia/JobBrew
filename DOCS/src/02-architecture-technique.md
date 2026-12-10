@@ -101,6 +101,48 @@ Un seul fichier `.env`, jamais versionné, est lu par Docker Compose et par Lara
 | `CLAUDE_CODE_OAUTH_TOKEN` | Jeton de l'abonnement Claude, produit par `claude setup-token` (étape 5) |
 | `ANTHROPIC_API_KEY` | Clé d'API, pour le pilote `anthropic_api` (étape 5) |
 
+## Modèle de données
+
+Le profil maître vit en base, au même titre que les offres : les règles de tri et de rédaction lisent ces tables, jamais des valeurs écrites dans le code. Le détail de chaque table et de chaque champ est dans le document 03, généré depuis les migrations.
+
+```mermaid
+flowchart LR
+    subgraph Profil["Profil maître"]
+        skills[skills]
+        experiences[experiences]
+        profile_settings[profile_settings]
+        cv_versions[cv_versions]
+        profile_revisions[profile_revisions]
+    end
+    subgraph Veille
+        sources[sources] --> offers[offers]
+        alert_emails[alert_emails] --> offers
+        offers --> offer_texts[offer_texts]
+        offers --> offer_sightings[offer_sightings]
+        search_queries[search_queries]
+        runs[runs]
+    end
+    subgraph Redaction["Rédaction et suivi"]
+        offers --> response_dossiers[response_dossiers]
+        response_dossiers --> letter_versions[letter_versions]
+        offers --> applications[applications]
+        ai_calls[ai_calls] --> response_dossiers
+    end
+    cv_versions --> applications
+    settings[settings]
+```
+
+- Statuts, verdicts et types sont des enums PHP : valeurs anglaises en base, libellés français dans Filament (décision 0031).
+- Les cinq sources (France Travail, alertes LinkedIn, Welcome to the Jungle et Free-Work, saisie manuelle) sont insérées par la migration (décision 0032).
+- La réponse brute de France Travail est gardée en texte, octet pour octet : une colonne JSON de MySQL réordonnerait ses clés (décision 0033).
+- Rien n'est supprimé côté offres : écarter une offre l'archive.
+
+## Profil maître
+
+- **Import.** `make seed-profile` charge `storage/app/private/profile.json`, un fichier jamais versionné, par le service `ProfileImporter`. L'import se fait une fois ; ensuite, le profil se modifie dans Filament (décision 0027). Chaque clé du fichier est conservée : les réglages deviennent des lignes de `profile_settings` (décision 0028).
+- **Historique.** Chaque modification ou suppression d'une compétence, d'une expérience, d'un réglage ou d'une version du CV garde la version précédente dans `profile_revisions`. L'écran « Historique » compare avant et après, et restaure (décision 0029).
+- **Démonstration.** `make seed-demo` charge, dans une base vide uniquement, un profil fictif, huit offres d'entreprises fictives et trois CV PDF fictifs, par le même service d'import (décision 0030). Les captures de la documentation sont prises sur ces données.
+
 ## Échanges entre n8n et Laravel (étapes 3 et 4)
 
 n8n et Laravel se parlent par une petite API JSON authentifiée, dans les deux sens. Chaque appel peut être rejoué sans créer de doublon.
