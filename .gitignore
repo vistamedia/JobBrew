@@ -1,0 +1,11 @@
+# Secrets and local configuration: never versioned
+.env
+.claude/settings.local.json
+
+# Private data (real profile, CVs, private specs) and backups
+storage/app/private/
+backups/
+DOCS/private/
+
+# macOS
+.DS_Store

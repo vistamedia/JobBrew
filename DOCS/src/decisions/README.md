@@ -1,0 +1,29 @@
+# Journal des décisions
+
+Une décision par fichier, numérotée. Chaque entrée donne le contexte, les options étudiées (dont au moins une alternative), la décision, ses conséquences et son statut. Le PDF `DOCS/07-journal-des-decisions.pdf` les rassemble derrière ce tableau.
+
+Statuts : **proposée** (Claude Code a décidé seul, à relire), **validée** (par Emmanuel ou par le cahier des charges), **remplacée par la décision n°…**.
+
+| N° | Titre | Retenu | Alternative principale | Statut | Étape |
+| --- | --- | --- | --- | --- | --- |
+| [0001](0001-n8n-pour-les-echanges-laravel-pour-la-logique.md) | n8n pour les échanges, Laravel pour la logique | n8n : horaires, collecte, notifications ; Laravel : données, règles, IA | Tout dans Laravel ; tout dans n8n | validée (cahier des charges) | 1 |
+| [0002](0002-aucune-lecture-automatique-des-sites.md) | Aucune lecture automatique des sites d'offres | API France Travail, alertes Gmail, saisie manuelle | Lire les pages des offres ; agrégateur tiers | validée (cahier des charges) | 1 |
+| [0003](0003-abonnement-claude-par-la-cli-officielle.md) | Abonnement Claude par la CLI officielle | `claude -p` avec jeton `setup-token`, API en second pilote | Clé d'API seule ; jeton de l'abonnement depuis PHP (interdit) | validée (cahier des charges) | 1 |
+| [0004](0004-pest-et-son-plugin-navigateur.md) | Pest et son plugin navigateur | Tests navigateur écrits en PHP | Playwright en TypeScript ; Laravel Dusk | validée (cahier des charges) | 1 |
+| [0005](0005-structure-du-depot.md) | Structure du dépôt | Laravel à la racine, `docker/`, `n8n/`, `DOCS/` à côté | Laravel dans `src/` | proposée | 1 |
+| [0006](0006-image-docker-unique-debian.md) | Une seule image Docker, basée sur Debian | Image commune avec Node, Playwright, CLI Claude, non-root | Alpine ; images dev et prod séparées | proposée | 1 |
+| [0007](0007-version-de-php.md) | Version de PHP | PHP 8.5, repli sur 8.4 si besoin | PHP 8.4 ; PHP 8.3 | proposée | 1 |
+| [0008](0008-installation-de-la-cli-claude-code.md) | Installation de la CLI Claude Code | Installeur officiel, version fixée, sans mise à jour automatique | Paquet npm ; dernière version à chaque build | proposée | 1 |
+| [0009](0009-versions-des-images-de-services.md) | Versions fixées des images de services | MySQL 8.4 LTS, Redis 8, n8n et Mailpit en version exacte | Étiquettes `latest` ; MySQL 8.0 | proposée | 1 |
+| [0010](0010-un-seul-env-et-profil-dev-pour-mailpit.md) | Un seul `.env`, Mailpit dans le profil `dev` | `.env` commun à Compose et Laravel, `COMPOSE_PROFILES=dev` | `docker-compose.override.yml` ; deux fichiers d'environnement | proposée | 1 |
+| [0011](0011-amorcage-automatique-au-demarrage.md) | Préparation automatique au démarrage | `app` installe, migre et publie ; les autres attendent | `make install` séparé | proposée | 1 |
+| [0012](0012-base-mysql-dediee-aux-tests.md) | Base MySQL dédiée aux tests | Base `jobbrew_test` | SQLite en mémoire | proposée | 1 |
+| [0013](0013-filament-a-la-racine.md) | Filament à la racine de l'adresse | `http://127.0.0.1:8460/` | `/admin` | proposée | 1 |
+| [0014](0014-compte-filament-unique.md) | Compte Filament unique | Créé ou réinitialisé par `make user` | Identifiants dans `.env` ; inscription ouverte | proposée | 1 |
+| [0015](0015-fabrication-des-pdf.md) | Fabrication des PDF | Script Node, Markdown vers HTML, PDF par Chromium, Mermaid local | Pandoc et LaTeX ; Browsershot | proposée | 1 |
+| [0016](0016-schema-genere-depuis-la-base.md) | Document 03 généré depuis la base de test | `docs:schema` et commentaires MySQL des migrations | Descriptions dans un YAML à part ; paquet Graphviz | proposée | 1 |
+| [0017](0017-captures-prises-par-les-tests.md) | Captures prises par les tests Pest | Groupe de tests `docs` sur la base de test | Script contre l'application qui tourne | proposée | 1 |
+| [0018](0018-sauvegardes-par-commande-artisan.md) | Sauvegardes par une commande artisan | `app:backup` lancé la nuit et par `make backup` | Script shell et launchd | proposée | 1 |
+| [0019](0019-ports-sur-l-ordinateur.md) | Ports sur l'ordinateur | 8460 Filament, 8461 n8n, 8462 Mailpit | Garder 8080 et 5678, déplacer les autres projets | validée par Emmanuel | 1 |
+| [0020](0020-prenom-et-criteres-publiables.md) | Prénom et critères de recherche publiables | Publiables ; profil, CV, offres, termes interdits, secrets restent privés | Documents anonymisés | validée par Emmanuel | 1 |
+| [0021](0021-emplacement-du-profil-et-des-cv.md) | Emplacement du profil maître réel et des CV | Déplacés vers `storage/app/private/` au début de l'étape 2 | Laisser dans `DOCS/private/` | validée par Emmanuel | 1 (action à l'étape 2) |
