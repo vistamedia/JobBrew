@@ -19,6 +19,10 @@ Chercher un emploi, c'est surveiller plusieurs sites chaque jour, relire les mê
 - **Conservation intégrale** : chaque offre et chaque e-mail sont gardés en entier, jamais supprimés.
 - **Tout en local** : l'application tourne dans Docker sur l'ordinateur de son utilisateur.
 
+## Gmail et confidentialité
+
+JobBrew est un outil personnel : il tourne sur l'ordinateur de son auteur, n'est pas hébergé en ligne et n'a pas d'autres utilisateurs. Il se connecte au compte Gmail de son auteur par OAuth, avec la seule portée `gmail.modify`, pour lire les e-mails d'alertes d'offres rangés sous le libellé « Offres » et leur ajouter le libellé « Offres/traité » une fois enregistrés. Il n'envoie, ne supprime et ne déplace aucun e-mail. Détails : [règles de confidentialité](PRIVACY.md).
+
 ## Architecture
 
 ```mermaid
@@ -37,7 +41,7 @@ n8n gère les échanges avec l'extérieur ; Laravel garde les données, applique
 Prérequis : Docker Desktop. Puis :
 
 ```sh
-git clone <adresse du dépôt> JobBrew && cd JobBrew
+git clone https://github.com/vistamedia/JobBrew.git && cd JobBrew
 make up      # crée .env, construit l'image, démarre tout
 make user    # crée le compte de connexion
 ```
@@ -71,3 +75,7 @@ Pest pour la logique, et le plugin navigateur de Pest, qui pilote Playwright, po
 ## Technologies
 
 PHP 8.5, Laravel 13, Filament 5, MySQL 8.4, Redis, n8n, Docker, Pest, Playwright.
+
+## Contact
+
+emmanuel.danan@gmail.com
