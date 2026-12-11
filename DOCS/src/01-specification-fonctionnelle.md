@@ -10,7 +10,7 @@ Ces règles priment sur tout le reste.
 
 - **Validation humaine obligatoire.** Le système n'envoie aucune candidature, aucun message, et ne remplit aucun formulaire. Emmanuel lit, corrige, valide et envoie lui-même.
 - **Sources autorisées uniquement.** Site de France Travail, lu par un robot transparent qui respecte son fichier robots.txt (l'API « Offres d'emploi » n'est plus proposée, décision 0045), alertes e-mail des sites d'emploi, saisie manuelle. Aucune lecture automatique des pages de LinkedIn, Welcome to the Jungle, Free-Work ou d'autres sites : leurs conditions d'utilisation l'interdisent.
-- **Conservation intégrale.** Chaque offre récupérée est gardée en entier, avec la réponse brute de l'API ou l'e-mail d'origine. Elle n'est jamais supprimée : Emmanuel peut la relire après son retrait du site.
+- **Conservation intégrale.** Chaque offre récupérée est gardée en entier, avec la réponse brute de France Travail ou l'e-mail d'origine. Elle n'est jamais supprimée : Emmanuel peut la relire après son retrait du site.
 - **Le profil maître fait foi.** Compétences, niveaux, expériences, critères et interdits viennent du profil maître d'Emmanuel, chargé en base. Aucun texte généré ne contient un fait absent du profil maître.
 - **Tout tourne en local**, dans Docker, sur l'ordinateur d'Emmanuel. Seules sortent les requêtes vers les sources, l'API d'IA et les notifications.
 - **Projet vitrine.** Le code est publié sur GitHub ; les captures et la démonstration utilisent des données fictives.
@@ -81,7 +81,7 @@ Un formulaire permet de saisir une offre : lien, intitulé, entreprise, lieu, te
 
 ### Conservation intégrale
 
-- Rien de ce qui arrive n'est tronqué ni résumé : réponse brute de l'API, e-mail d'alerte complet (en-têtes, HTML, texte), texte collé tel quel.
+- Rien de ce qui arrive n'est tronqué ni résumé : réponse brute de France Travail, octet pour octet, e-mail d'alerte complet (en-têtes, HTML, texte), texte collé tel quel.
 - Chaque texte intégral d'une offre est conservé avec sa source et sa date. Un nouveau texte s'ajoute sans jamais remplacer l'ancien ; la fiche affiche le plus complet.
 - Une offre n'est jamais supprimée : « Écarter » l'archive. Une offre retirée de France Travail reste consultable.
 
@@ -250,6 +250,14 @@ Les offres « Oui » et « Peut-être » entrent dans le suivi au statut « À v
 - Les relances du matin listent les candidatures « Envoyée » dont la date de relance est atteinte, tant qu'elles restent « Envoyée » ; « Relancée » ou tout autre statut les arrête.
 - **Export des démarches** : un fichier CSV pour Excel en français (point-virgule, accents gardés), une ligne par démarche faite sur une candidature envoyée (envoi, relance, entretien, refus, abandon), de la plus ancienne à la plus récente, sur une période au choix ; colonnes date, entreprise, poste, lien, source, statut.
 
+## Confidentialité et vitrine
+
+Le code est publié sur GitHub (dépôt public `vistamedia/JobBrew`) ; les données réelles restent sur l'ordinateur d'Emmanuel.
+
+- **Hors du dépôt** : le profil maître et les CV (`storage/app/private/`), les sauvegardes (`backups/`), le fichier `.env` et ses secrets, les e-mails d'alerte réels, la liste des termes interdits, qui contient des noms à ne pas publier. Les offres, dossiers et lettres réels ne quittent jamais la base. Le prénom d'Emmanuel et ses critères de recherche (lieux, contrats, salaire, mots-clés) peuvent être publiés (décision 0020).
+- **Démonstration** : `make seed-demo` charge un profil fictif (Camille Laurent, développeuse PHP à Lyon), des entreprises, des offres, des alertes, des passages, des candidatures et un dossier de réponse fictifs. Toutes les captures de la documentation et du README sont prises sur ces données, par les tests navigateur.
+- **Qualité** : chaque écran et chaque parcours a son test dans un vrai navigateur ; à chaque push, l'intégration continue de GitHub construit l'image Docker et y lance Laravel Pint, le contrôle du schéma documenté et des PDF, puis tous les tests (décisions 0073 et 0074). Quand le profil réel est présent sur l'ordinateur, un test vérifie qu'aucun de ses textes n'est dans un fichier versionné.
+
 ## Parcours d'Emmanuel
 
 - **Chaque jour** : il reçoit une alerte pour chaque offre « Oui », ouvre le tableau de bord, parcourt les nouvelles offres par verdict et écarte celles qui ne l'intéressent pas.
@@ -268,9 +276,9 @@ Les offres « Oui » et « Peut-être » entrent dans le suivi au statut « À v
 | 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, analyse et tableau des écarts, verdicts, scores, journal, budget et plafond, repli IA des e-mails | Livrée |
 | 6. Notifications | Alertes, résumés, relances, limites de l'IA, plage silencieuse, canaux e-mail, Telegram et ntfy | Livrée |
 | 7. Dossier de réponse et suivi | Dossiers, versions de lettre, termes interdits, candidatures en liste et en Kanban, historique, export CSV, tableau de bord complet | Livrée |
-| 8. Vitrine | README, captures, intégration continue | À venir |
+| 8. Vitrine | README, captures, relecture des documents, intégration continue | Livrée |
 
-À l'étape 7, sont en service :
+La V1 livrée comprend :
 
 - la connexion, et un tableau de bord avec le dernier passage, les nouvelles offres par verdict, les candidatures par statut et les relances dues ;
 - les écrans du profil maître et leur historique ;
@@ -280,6 +288,7 @@ Les offres « Oui » et « Peut-être » entrent dans le suivi au statut « À v
 - les notifications : alerte pour chaque nouvelle offre « Oui », résumé de passage, relances du matin, limites de l'IA, plage silencieuse ; par e-mail, Telegram ou ntfy, envoyées par n8n ; leur journal et l'essai des réglages ;
 - le dossier de réponse, préparé par Claude à la demande : lecture de l'offre, arguments prouvés, points faibles, deux ou trois versions de lettre côte à côte à choisir, modifier, copier ou régénérer avec une consigne, contrôle des termes interdits, lettre et CV recommandés ;
 - le suivi des candidatures : valider, marquer envoyée (relance calculée), changer de statut, historique daté, liste et tableau Kanban, export CSV des démarches ;
-- les écrans « Candidatures » (liste et tableau), « Offres » (liste, fiche en deux onglets : offre et analyse, dossier de réponse ; saisie, collage du texte complet, relance de l'analyse), « E-mails d'alerte », « Passages », « Notifications », « Recherches France Travail » et « Paramètres » (dont l'IA, la consommation du mois et les notifications).
+- les écrans « Candidatures » (liste et tableau), « Offres » (liste, fiche en deux onglets : offre et analyse, dossier de réponse ; saisie, collage du texte complet, relance de l'analyse), « E-mails d'alerte », « Passages », « Notifications », « Recherches France Travail » et « Paramètres » (dont l'IA, la consommation du mois et les notifications) ;
+- la vitrine : README en français avec un résumé en anglais, captures prises par les tests sur la démonstration fictive, 7 documents PDF, intégration continue GitHub Actions à chaque push.
 
 Les e-mails partent par le serveur SMTP réglé dans n8n : Mailpit (`127.0.0.1:8462`) tant qu'Emmanuel n'y a pas mis le sien.

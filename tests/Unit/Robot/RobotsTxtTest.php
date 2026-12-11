@@ -21,6 +21,6 @@ it('opens the result pages without keywords and the offer pages', function (stri
     expect(RobotsTxt::allows($url))->toBeTrue();
 })->with([
     'https://candidat.francetravail.fr/offres/recherche?lieux=75056&rayon=10&domaine=M18&typeContrat=CDI,CDD&tri=1&range=0-19',
-    'https://candidat.francetravail.fr/api-descriptifoffre/offre/217KZXK',
-    'https://candidat.francetravail.fr/offres/recherche/detail/217KZXK',
+    'https://candidat.francetravail.fr/api-descriptifoffre/offre/DEMOW001',
+    'https://candidat.francetravail.fr/offres/recherche/detail/DEMOW001',
 ]);

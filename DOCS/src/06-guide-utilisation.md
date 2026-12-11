@@ -1,6 +1,6 @@
 # Guide d'utilisation
 
-Ce guide décrit le travail quotidien dans JobBrew. Il s'enrichit à chaque étape, avec les captures des nouveaux écrans, prises sur les données fictives de la démonstration (profil de Camille Laurent).
+Ce guide décrit le travail quotidien dans JobBrew. Ses captures sont prises par les tests navigateur sur les données fictives de la démonstration (profil de Camille Laurent, `make seed-demo`) : elles suivent chaque changement d'écran et ne montrent aucune donnée réelle.
 
 JobBrew prépare ; Emmanuel lit, corrige, valide et envoie lui-même. L'application n'envoie jamais de candidature.
 

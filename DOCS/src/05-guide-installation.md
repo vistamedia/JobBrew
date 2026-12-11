@@ -1,8 +1,8 @@
 # Guide d'installation
 
-Ce guide part d'un ordinateur vide et va jusqu'à la première connexion. Il est écrit pour macOS, le système de l'ordinateur d'Emmanuel ; sous Linux, seules l'installation de Docker et la section « Utilisateur » diffèrent.
+Ce guide part d'un ordinateur vide et va jusqu'à une installation complète : JobBrew, n8n, Gmail, Claude et les notifications. Il est écrit pour macOS, le système de l'ordinateur d'Emmanuel ; sous Linux, seules l'installation de Docker et la section « Utilisateur sous Linux » diffèrent.
 
-Les sections marquées « étape N » seront complétées à l'étape indiquée.
+En bref : sections 1 à 4 pour démarrer et se connecter, section 5 pour le profil maître (ou la démonstration fictive), puis sections 11 à 15 pour brancher les sources, Claude et les notifications.
 
 ## 1. Installer Docker Desktop
 
@@ -19,7 +19,7 @@ Avec le démarrage automatique, JobBrew tourne dès que l'ordinateur est allumé
 ## 2. Récupérer le projet
 
 ```sh
-git clone <adresse du dépôt> JobBrew
+git clone https://github.com/vistamedia/JobBrew.git JobBrew
 cd JobBrew
 ```
 
@@ -80,7 +80,7 @@ make seed-profile
 
 La commande affiche le nombre de compétences, d'expériences, de réglages et de versions du CV importés, et signale un CV introuvable. Elle ne s'exécute qu'une fois : ensuite, le profil se modifie dans JobBrew (menu « Profil maître »), qui garde chaque version précédente.
 
-À l'import, chaque filtre rédhibitoire du profil qui n'a pas de mots-clés reçoit ceux de `database/data/exclusion-filter-defaults.json`. Ils se règlent ensuite dans « Critères et textes », onglet « Filtres et verdicts ». Un profil déjà importé avant l'étape 3 les reçoit au démarrage suivant, par une migration.
+À l'import, chaque filtre rédhibitoire du profil qui n'a pas de mots-clés reçoit ceux de `database/data/exclusion-filter-defaults.json`. Ils se règlent ensuite dans « Critères et textes », onglet « Filtres et verdicts ».
 
 **Pour essayer sans profil réel**, dans une base vide :
 
@@ -88,13 +88,13 @@ La commande affiche le nombre de compétences, d'expériences, de réglages et d
 make seed-demo
 ```
 
-Elle charge le profil fictif de Camille Laurent, huit offres d'entreprises fictives, trois e-mails d'alerte fictifs et deux candidatures. Elle refuse une base qui contient déjà un profil ou des offres : la démonstration ne se mélange jamais aux vraies données.
+Elle charge le profil fictif de Camille Laurent et ses trois CV, neuf offres d'entreprises fictives, trois e-mails d'alerte, deux recherches France Travail, quatre passages, quatre candidatures avec leur historique, un dossier de réponse et cinq notifications. Elle refuse une base qui contient déjà un profil ou des offres : la démonstration ne se mélange jamais aux vraies données. Pour revenir ensuite à une base vide : `docker compose down -v`, qui efface toutes les données (section 9).
 
 ## 6. Créer le compte n8n
 
 À la première visite de http://127.0.0.1:8461, n8n demande de créer son compte propriétaire : adresse e-mail, nom et mot de passe. Ce compte est distinct du compte JobBrew.
 
-Les workflows sont déjà là : « JobBrew — Passage », actif, et « JobBrew — Erreur de passage ». Les identifiants « API JobBrew (Laravel) » et « Secret des webhooks JobBrew » sont créés depuis `.env` ; « Gmail (JobBrew) » attend d'être complété (section 12).
+Les workflows sont déjà là : « JobBrew — Passage » et « JobBrew — Notifications », publiés, et « JobBrew — Erreur de passage ». Les identifiants « API JobBrew (Laravel) » et « Secret des webhooks JobBrew » sont créés depuis `.env` ; « Gmail (JobBrew) » attend d'être complété (section 12) ; « SMTP (JobBrew) », pointé sur Mailpit, et « Telegram (JobBrew) », vide, se règlent à la section 15.
 
 Un workflow modifié dans l'éditeur de n8n est remplacé par celui du dépôt quand le fichier du dépôt change. Pour garder une modification, télécharger le workflow depuis l'éditeur (menu « … » > « Download ») et remplacer le fichier de `n8n/workflows/`.
 
@@ -108,10 +108,13 @@ Un workflow modifié dans l'éditeur de n8n est remplacé par celui du dépôt q
 | `make up` | Démarre tout (et reconstruit l'image si besoin) |
 | `make down` | Arrête tout ; les données restent dans les volumes Docker |
 | `make restart` | Redémarre tout, par exemple après une modification de `.env` |
+| `make build` | Reconstruit l'image de l'application |
 | `make logs` | Affiche les journaux ; un seul service : `make logs s=queue` |
 | `make ps` | État des services |
-| `make test` | Lance tous les tests |
+| `make smoke` | Vérifie que JobBrew, n8n, Mailpit et la CLI Claude Code répondent |
+| `make test` | Lance tous les tests ; un seul fichier ou un seul test : `make test f=LoginTest` |
 | `make docs` | Régénère le schéma, les captures et les 7 PDF de `DOCS/` |
+| `make artisan c="…"` | Lance une commande artisan, par exemple `make artisan c="ai:check"` |
 | `make backup` | Sauvegarde MySQL et n8n dans `backups/` |
 | `make user` | Crée le compte JobBrew, ou change son adresse et son mot de passe |
 | `make seed-profile` | Charge le profil maître réel, une seule fois |
@@ -210,7 +213,7 @@ Avec l'API, les conditions commerciales d'Anthropic (section B) l'excluent : « 
 
 Les deux variables peuvent coexister : JobBrew n'utilise que celle du pilote choisi, et retire la clé d'API de l'environnement de la CLI, qui la préférerait sinon au jeton de l'abonnement.
 
-Dès qu'un pilote est configuré, les offres « À analyser » sont reprises dans le quart d'heure (`ai:process-pending`), y compris celles reçues avant l'étape 5.
+Dès qu'un pilote est configuré, les offres « À analyser » sont reprises dans le quart d'heure (`ai:process-pending`), y compris celles reçues avant.
 
 ## 15. Notifications : e-mail, Telegram ou ntfy
 
@@ -249,3 +252,18 @@ De 21 h à 7 h par défaut, réglable dans « Paramètres » : ce qui arrive pen
 **En cas de problème**
 
 « Veille > Notifications » garde chaque notification, son texte et la réponse de chaque canal. Un canal en échec (serveur SMTP mal réglé, chat id faux, sujet ntfy refusé) se relance par **Renvoyer**, sans renvoyer sur les canaux qui ont réussi. Si n8n est arrêté, JobBrew réessaie toutes les 5 minutes pendant 24 heures. Le message « le workflow « JobBrew — Notifications » n'est pas actif » se corrige par `make up`, qui importe et publie les workflows.
+
+## 16. Intégration continue
+
+Rien à installer ni à régler. À chaque push sur GitHub, le workflow `.github/workflows/ci.yml` construit l'image Docker du projet, démarre `app`, `db` et `redis`, puis lance Laravel Pint, le contrôle du schéma documenté et des PDF, et tous les tests (décision 0073). Il ne demande aucun secret et ne démarre ni n8n ni le planificateur : il ne joint ni France Travail, ni Gmail, ni Claude. Le résultat s'affiche dans l'onglet « Actions » du dépôt et dans le badge du README ; une copie du dépôt (fork) a la même intégration continue, sans réglage.
+
+Avant de pousser, les mêmes contrôles se lancent en local :
+
+```sh
+make test
+docker compose exec -T app ./vendor/bin/pint --test
+docker compose exec -T app php artisan docs:schema --check
+docker compose exec -T app node scripts/build-docs.mjs --check
+```
+
+Si le schéma ou un PDF n'est plus à jour, lancer `make docs`, qui régénère le schéma, les captures et les PDF, puis les ajouter au commit. Une colonne sans description demande un `->comment()` dans sa migration.

@@ -305,6 +305,17 @@ describe('response dossier and applications', function () {
         documentationImage('dossier-versions');
     });
 
+    it('captures the first letter versions for the README', function () {
+        $page = visit("/offres/{$this->taranis->id}?onglet=dossier")
+            ->resize(1440, 1000)
+            ->assertSee('Terme interdit du profil');
+        // The section title just under the sticky top bar: the screen as it is seen once scrolled.
+        $page->script("window.scrollTo(0, document.querySelector('#dossier-section-letters').getBoundingClientRect().top + window.scrollY - 80)");
+        $page->screenshot(fullPage: false, filename: 'readme-dossier');
+
+        documentationImage('readme-dossier');
+    });
+
     it('captures the regeneration of a version', function () {
         visit("/offres/{$this->taranis->id}?onglet=dossier")
             ->resize(1280, 900)

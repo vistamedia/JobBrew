@@ -2,7 +2,7 @@
 
 JobBrew tourne entièrement dans Docker, sur l'ordinateur d'Emmanuel. Une seule commande, `make up` (ou `docker compose up -d`), lance tout le système, n8n compris. n8n s'occupe des échanges avec l'extérieur : planification, collecte, notifications. Laravel porte la logique, les données et les appels à l'IA. Emmanuel valide dans Filament et envoie lui-même ses candidatures.
 
-Les parties marquées « étape N » sont décrites d'après le cahier des charges et seront livrées à l'étape indiquée.
+Ce document décrit la V1 livrée. Le code est public sur GitHub (`vistamedia/JobBrew`) ; l'intégration continue y vérifie chaque push (dernière section).
 
 ## Vue d'ensemble
 
@@ -87,21 +87,24 @@ sequenceDiagram
 
 ## Configuration
 
-Un seul fichier `.env`, jamais versionné, est lu par Docker Compose et par Laravel (décision 0010). `.env.example` en donne la liste complète et commentée.
+Un seul fichier `.env`, jamais versionné, est lu par Docker Compose et par Laravel (décision 0010). `.env.example` en donne la liste complète et commentée ; le tableau ci-dessous ne reprend que les variables propres à JobBrew, pas celles de Laravel (journaux, sessions, cache…).
 
 | Variable | Rôle |
 | --- | --- |
 | `COMPOSE_PROFILES` | `dev` démarre aussi Mailpit |
 | `WEB_PORT`, `N8N_PORT`, `MAILPIT_PORT` | Ports sur `127.0.0.1` |
+| `APP_UID`, `APP_GID` | Utilisateur des processus de l'image (1000, celui de n8n) ; à changer seulement sous Linux, puis `make build` |
 | `APP_KEY` | Clé de chiffrement de Laravel (générée) |
 | `DB_PASSWORD`, `DB_ROOT_PASSWORD` | Mots de passe MySQL (générés) |
 | `N8N_ENCRYPTION_KEY` | Chiffre les identifiants stockés par n8n (générée) |
 | `N8N_API_TOKEN` | Jeton que n8n présente à l'API de Laravel (généré) |
 | `N8N_WEBHOOK_SECRET` | En-tête secret que Laravel envoie aux webhooks n8n (généré) |
+| `N8N_BASE_URL` | Adresse de n8n sur le réseau interne (`http://n8n:5678`) |
 | `FRANCE_TRAVAIL_USER_AGENT`, `FRANCE_TRAVAIL_MAX_REQUESTS` | Facultatifs : nom sous lequel le robot se présente (ASCII seulement), plafond de requêtes par passage (200) |
 | `RUN_STALE_AFTER_MINUTES`, `RUN_CATCH_UP_AFTER_HOURS` | Facultatifs : passage « en cours » fermé en échec après 60 minutes ; rattrapage si le dernier passage réussi a plus de 2 heures |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Jeton de l'abonnement Claude, produit par `claude setup-token`, pour le pilote `claude_code` |
 | `ANTHROPIC_API_KEY` | Clé d'API, pour le pilote `anthropic_api` |
+| `BACKUP_KEEP` | Nombre de sauvegardes gardées (14) |
 | `AI_USD_TO_EUR`, `AI_TIMEOUT`, `AI_MAX_TOKENS` | Facultatifs : taux de conversion des coûts (0,93), délai d'un appel (300 s), jetons de sortie au plus, réflexion comprise (32 000 ; un dossier de réponse en a demandé 17 335, décision 0072) |
 
 ## Modèle de données
@@ -160,7 +163,7 @@ flowchart LR
 
 - **Import.** `make seed-profile` charge `storage/app/private/profile.json`, un fichier jamais versionné, par le service `ProfileImporter`. L'import se fait une fois ; ensuite, le profil se modifie dans Filament (décision 0027). Chaque clé du fichier est conservée : les réglages deviennent des lignes de `profile_settings` (décision 0028).
 - **Historique.** Chaque modification ou suppression d'une compétence, d'une expérience, d'un réglage ou d'une version du CV garde la version précédente dans `profile_revisions`. L'écran « Historique » compare avant et après, et restaure (décision 0029).
-- **Démonstration.** `make seed-demo` charge, dans une base vide uniquement, un profil fictif, huit offres d'entreprises fictives, trois e-mails d'alerte fictifs, trois CV PDF fictifs, deux recherches France Travail et quatre passages fictifs, par le même service d'import (décision 0030). Les captures de la documentation sont prises sur ces données.
+- **Démonstration.** `make seed-demo` charge, dans une base vide uniquement, par le même service d'import (décision 0030) : un profil fictif, trois CV PDF fictifs, neuf offres d'entreprises fictives, trois e-mails d'alerte, deux recherches France Travail, quatre passages, quatre candidatures avec leur historique, un dossier de réponse (`database/data/demo-dossiers.json`, vérifié par `DossierValidator`) et cinq notifications. Les captures de la documentation et du README sont prises sur ces données.
 
 ## Échanges entre n8n et Laravel
 
@@ -425,7 +428,7 @@ flowchart LR
 - n8n n'envoie aucune donnée d'usage à son éditeur (télémétrie désactivée) ; la CLI Claude Code non plus (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`).
 - À Claude ne partent que le texte des offres et leur analyse, le profil maître sans nom ni coordonnées (avec, pour les dossiers, les règles d'écriture et les versions du CV ; la signature est ajoutée en local), et le contenu des e-mails d'alerte d'une plateforme sans analyseur.
 - Les notifications (intitulé, entreprise, lieu, contrat, salaire, raison du verdict, liens) ne partent que vers les canaux choisis : le serveur SMTP réglé dans n8n (Mailpit, local, par défaut), Telegram, ntfy. Le jeton du robot Telegram et le mot de passe SMTP sont chiffrés dans n8n ; le sujet ntfy, tiré au hasard, sert de mot de passe sur un serveur public. Aucun test ne joint n8n : `phpunit.xml` vide `N8N_WEBHOOK_SECRET` et `tests/TestCase.php` met un faux transport. Les tests ne joignent jamais Claude : jeton et clé vidés par `phpunit.xml`, faux pilotes dans `tests/TestCase.php`.
-- Hors du dépôt Git : `.env`, `storage/app/private/` (profil maître et CV), `backups/`, `DOCS/private/`, `tests/fixtures/emails/private/` (e-mails d'alerte réels).
+- Hors du dépôt Git : `.env`, `storage/app/private/` (profil maître et CV), `backups/`, `DOCS/private/`, `tests/fixtures/emails/private/` (e-mails d'alerte réels). Avant la V1, tout l'historique du dépôt public a été contrôlé contre les données réelles et les secrets de l'ordinateur d'Emmanuel (décision 0075).
 
 ## Sauvegardes
 
@@ -437,9 +440,30 @@ flowchart LR
 
 Le conteneur `scheduler` la lance chaque nuit à 3 h, et rattrape à la demi-heure suivante si la dernière sauvegarde a plus de 25 heures (ordinateur éteint la nuit). `make backup` la lance à la demande. Les 14 sauvegardes les plus récentes sont gardées.
 
-## Tests et documentation
+## Tests, documentation et intégration continue
 
-- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions, API d'ingestion et des passages, chaque filtre, analyseurs d'alertes, robot France Travail (sur des copies fictives des pages du site), workflows n8n (aucun identifiant, routes existantes), analyse par IA (validation, cache, plafond, budget, repli des e-mails), dossier de réponse (règles du validateur, longueur des lettres, signature, régénération, termes interdits, état du travail), suivi des candidatures (lettre choisie, validation, envoi et relance, historique, export CSV), notifications (moments, plage silencieuse, clé unique, réponse par canal, textes de chaque canal, webhook `notify`), et les deux pilotes : la CLI simulée (`Process::fake`) et l'API par un faux client HTTP, avec la même analyse par les deux. Les webhooks de n8n sont simulés (`Http::fake`). Quand le profil maître réel est présent, un test vérifie qu'aucun de ses textes privés n'est dans un fichier versionné.
+- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions, workflow d'intégration continue, fabrication et contrôle des PDF, API d'ingestion et des passages, chaque filtre, analyseurs d'alertes, robot France Travail (sur des copies fictives des pages du site), workflows n8n (aucun identifiant, routes existantes), analyse par IA (validation, cache, plafond, budget, repli des e-mails), dossier de réponse (règles du validateur, longueur des lettres, signature, régénération, termes interdits, état du travail), suivi des candidatures (lettre choisie, validation, envoi et relance, historique, export CSV), notifications (moments, plage silencieuse, clé unique, réponse par canal, textes de chaque canal, webhook `notify`), et les deux pilotes : la CLI simulée (`Process::fake`) et l'API par un faux client HTTP, avec la même analyse par les deux. Les webhooks de n8n sont simulés (`Http::fake`). Quand le profil maître réel est présent, un test vérifie qu'aucun de ses textes privés n'est dans un fichier versionné.
 - Les analyseurs se testent sur des copies anonymisées d'e-mails réels (`tests/fixtures/emails/`, décision 0036) ; les originaux restent dans un dossier ignoré par Git.
 - Tests navigateur avec le plugin de Pest, qui pilote le Chromium de Playwright : chaque écran et chaque parcours, sans erreur JavaScript.
-- `make docs` régénère le document 03 depuis la base de test (décision 0016), prend les captures d'écran (décision 0017) et produit les 7 PDF (décision 0015).
+- `make docs` régénère le document 03 depuis la base de test (décision 0016), prend les captures d'écran (décision 0017) et produit les 7 PDF (décision 0015). Un PDF n'est réimprimé que si ses sources ont changé : `DOCS/src/pdf-hashes.json` garde l'empreinte de chacun (texte, images, logo, script), indépendante de l'emplacement du dépôt.
+
+### Intégration continue
+
+Le workflow GitHub Actions `.github/workflows/ci.yml` tourne à chaque push, sur toutes les branches (décision 0073) :
+
+```mermaid
+flowchart LR
+    push["git push"] --> build["Image jobbrew-app:local<br/>(cache GitHub Actions)"]
+    build --> up["db, redis, app<br/>.env aux secrets aléatoires"]
+    up --> pint["Laravel Pint"]
+    up --> schema["docs:schema --check"]
+    up --> pdf["build-docs.mjs --check"]
+    up --> pest["Pest : Unit, Feature,<br/>Integration"]
+    up --> browser["Pest navigateur<br/>(Chromium de Playwright)"]
+```
+
+- **Même image qu'en local** : la CI construit `docker/app/Dockerfile` (PHP, Node, Chromium de Playwright, CLI Claude Code), avec un cache entre deux exécutions, puis démarre `app`, `db` et `redis` par `docker-compose.yml`. Le conteneur `app` installe les dépendances et applique les migrations, comme au premier `make up` ; MySQL crée la base `jobbrew_test`.
+- **Rien ne sort** : ni n8n, ni `queue`, ni `scheduler` ne démarrent, donc aucun passage, aucun appel au site de France Travail, à Gmail, à Claude ou aux canaux de notification. Aucun secret n'est demandé à GitHub : `.env` reçoit des valeurs aléatoires (`docker/bin/init-env.sh`), `phpunit.xml` vide le jeton Claude, la clé d'API et le secret des webhooks.
+- **Contrôles**, chacun lancé même si un précédent a échoué : Laravel Pint (`pint --test`, style du code) ; `docs:schema --check` (le document 03 correspond aux migrations et chaque colonne a sa description) ; `build-docs.mjs --check` (aucun PDF plus ancien que ses sources, décision 0074) ; les tests Pest (`Unit`, `Feature`, `Integration`) ; les tests navigateur (`Browser`). Le groupe `docs` (captures) ne tourne pas en CI.
+- **Échec** : les captures des tests navigateur en échec sont gardées comme artefact de l'exécution, et les journaux des conteneurs affichés.
+- **Tests ignorés** : depuis un clone, sans les données privées, le test de confidentialité du profil réel et les tests des analyseurs sur les e-mails réels sont ignorés (4 tests) ; ils tournent sur l'ordinateur d'Emmanuel.

@@ -121,7 +121,7 @@ final readonly class SearchResultsPage
                 $before .= $node->textContent;
             }
 
-            // "Ingeniance - " before the place: the dash may be followed by a non-breaking space.
+            // "Taranis Data - " before the place: the dash may be followed by a non-breaking space.
             $company = self::clean(preg_replace('/[\s\x{00A0}]*-[\s\x{00A0}]*$/u', '', $before));
         }
 

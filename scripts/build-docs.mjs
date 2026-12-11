@@ -7,7 +7,10 @@
  * prints the PDF. A PDF is only rewritten when its content changed, so that an
  * unchanged document does not show up as modified in Git.
  *
- * Run by "make docs", inside the app container.
+ * Run by "make docs", inside the app container. With --check, prints nothing:
+ * fails when a PDF is missing or older than its sources (continuous
+ * integration, decision 0074). DOCS_ROOT points the script at another copy of
+ * the repository (tests).
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -17,13 +20,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import { chromium } from 'playwright';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(process.env.DOCS_ROOT || scriptRoot);
 const sourceDir = path.join(root, 'DOCS/src');
 const decisionDir = path.join(sourceDir, 'decisions');
 const buildDir = path.join(sourceDir, '.build');
 const hashFile = path.join(sourceDir, 'pdf-hashes.json');
 const logoFile = path.join(root, 'DOCS/assets/jobbrew-logo.png');
-const mermaidScript = path.join(root, 'node_modules/mermaid/dist/mermaid.min.js');
+const mermaidScript = path.join(scriptRoot, 'node_modules/mermaid/dist/mermaid.min.js');
+const checkOnly = process.argv.includes('--check');
 
 const documents = [
     { name: '01-specification-fonctionnelle', title: 'Spécification fonctionnelle' },
@@ -38,28 +43,48 @@ const documents = [
 const markdown = createMarkdown();
 
 async function main() {
+    const previousHashes = existsSync(hashFile) ? JSON.parse(await readFile(hashFile, 'utf8')) : {};
+    const builder = await readFile(fileURLToPath(import.meta.url), 'utf8');
+    const pages = [];
+
+    for (const doc of documents) {
+        const baseDir = doc.baseDir ?? sourceDir;
+        const body = withoutRemoteImages(doc.assemble
+            ? await doc.assemble()
+            : await readFile(doc.source ?? path.join(sourceDir, `${doc.name}.md`), 'utf8'));
+
+        const html = renderPage(doc.title, body, baseDir);
+        const hash = await contentHash(html, body, baseDir, builder);
+        const target = path.join(root, 'DOCS', `${doc.name}.pdf`);
+        const upToDate = previousHashes[doc.name] === hash && existsSync(target);
+
+        pages.push({ doc, html, hash, target, upToDate });
+    }
+
+    if (checkOnly) {
+        const outdated = pages.filter((page) => !page.upToDate);
+
+        for (const { doc } of outdated) {
+            console.error(`DOCS/${doc.name}.pdf ne correspond plus à ses sources : lancez « make docs ».`);
+        }
+
+        if (outdated.length > 0) {
+            process.exit(1);
+        }
+
+        console.log(`Les ${pages.length} PDF de DOCS/ sont à jour.`);
+
+        return;
+    }
+
     await rm(buildDir, { recursive: true, force: true });
     await mkdir(buildDir, { recursive: true });
 
-    const previousHashes = existsSync(hashFile) ? JSON.parse(await readFile(hashFile, 'utf8')) : {};
-    const hashes = {};
-    const builder = await readFile(fileURLToPath(import.meta.url), 'utf8');
     const browser = await chromium.launch();
 
     try {
-        for (const doc of documents) {
-            const baseDir = doc.baseDir ?? sourceDir;
-            const body = doc.assemble
-                ? await doc.assemble()
-                : await readFile(doc.source ?? path.join(sourceDir, `${doc.name}.md`), 'utf8');
-
-            const html = renderPage(doc.title, body, baseDir);
-            const hash = await contentHash(html, body, baseDir, builder);
-            const target = path.join(root, 'DOCS', `${doc.name}.pdf`);
-
-            hashes[doc.name] = hash;
-
-            if (previousHashes[doc.name] === hash && existsSync(target)) {
+        for (const { doc, html, target, upToDate } of pages) {
+            if (upToDate) {
                 console.log(`inchangé  DOCS/${doc.name}.pdf`);
                 continue;
             }
@@ -72,7 +97,18 @@ async function main() {
         await rm(buildDir, { recursive: true, force: true });
     }
 
+    const hashes = Object.fromEntries(pages.map(({ doc, hash }) => [doc.name, hash]));
+
     await writeFile(hashFile, `${JSON.stringify(hashes, null, 4)}\n`);
+}
+
+/**
+ * Remote images (the CI badge of the README) become their text, a link where
+ * they were one: the PDF is built without network, and the badge's state would
+ * be out of date in a printed document anyway.
+ */
+function withoutRemoteImages(body) {
+    return body.replace(/!\[([^\]]*)\]\(https?:\/\/[^)\s]+\)/g, '$1');
 }
 
 /**
@@ -221,9 +257,13 @@ async function logoDataUri() {
 
 /**
  * Hash of everything that shapes a PDF: page, images, header logo, and this script.
+ * Paths to the repository are left out, so the hash is the same in every copy of it.
  */
 async function contentHash(html, body, baseDir, builder) {
-    const hash = createHash('sha256').update(html).update(builder).update(await readFile(logoFile));
+    const page = html
+        .replaceAll(pathToFileURL(root).href, 'file:///jobbrew')
+        .replaceAll(pathToFileURL(scriptRoot).href, 'file:///jobbrew');
+    const hash = createHash('sha256').update(page).update(builder).update(await readFile(logoFile));
     const images = [
         ...[...body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]),
         ...[...body.matchAll(/<img[^>]+src="([^"]+)"/g)].map((match) => match[1]),
