@@ -1,0 +1,346 @@
+{
+  "id": "JobBrewNotifier1",
+  "name": "JobBrew — Notifications",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "notify",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook notify",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "3b8e5d2a-6c4f-4a1e-9f7d-2e5b8c1a0d42",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JobBrewWebhook01",
+          "name": "Secret des webhooks JobBrew"
+        }
+      },
+      "id": "jobbrew-notify-01"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The notification as Laravel wrote it: channels asked for, and the text for each one.\nreturn [{ json: $json.body }];\n"
+      },
+      "name": "Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "id": "jobbrew-notify-02"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "canal-email",
+              "leftValue": "={{ (Array.isArray($json.channels) ? $json.channels : []).includes('email') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "E-mail demandé ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "jobbrew-notify-03"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $json.email.from }}",
+        "toEmail": "={{ $json.email.to }}",
+        "subject": "={{ $json.email.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $json.email.text }}",
+        "html": "={{ $json.email.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Envoyer par e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        -20
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "JobBrewSmtp00001",
+          "name": "SMTP (JobBrew)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-notify-04"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "canal-telegram",
+              "leftValue": "={{ (Array.isArray($json.channels) ? $json.channels : []).includes('telegram') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "Telegram demandé ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        200
+      ],
+      "id": "jobbrew-notify-05"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram.chat_id }}",
+        "text": "={{ $json.telegram.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "name": "Envoyer sur Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        180
+      ],
+      "webhookId": "7c2d9e41-0b5a-4f63-8d1e-5a9c3f7b2e10",
+      "credentials": {
+        "telegramApi": {
+          "id": "JobBrewTelegram1",
+          "name": "Telegram (JobBrew)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-notify-06"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "canal-ntfy",
+              "leftValue": "={{ (Array.isArray($json.channels) ? $json.channels : []).includes('ntfy') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "ntfy demandé ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        400
+      ],
+      "id": "jobbrew-notify-07"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.ntfy.server }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ntfy.body) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Envoyer sur ntfy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        380
+      ],
+      "onError": "continueRegularOutput",
+      "id": "jobbrew-notify-08"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Answer to Laravel (decision 0061): how each channel asked for went.\n// The channels were tried by the branches above, one after the other.\nconst message = $('Message').first().json;\nconst channels = Array.isArray(message.channels) ? message.channels : [];\nconst nodes = { email: 'Envoyer par e-mail', telegram: 'Envoyer sur Telegram', ntfy: 'Envoyer sur ntfy' };\n\nfunction describe(error) {\n  if (!error) return 'Erreur sans message.';\n  if (typeof error === 'string') return error;\n  const parts = [error.message, error.description].filter((part) => typeof part === 'string' && part !== '');\n  return parts.length ? parts.join(' : ') : JSON.stringify(error);\n}\n\nconst results = {};\nfor (const channel of channels) {\n  const node = nodes[channel];\n  if (!node) {\n    results[channel] = { ok: false, error: 'Canal inconnu du workflow de n8n.' };\n  } else if (!$(node).isExecuted) {\n    results[channel] = { ok: false, error: 'Canal non essayé par n8n.' };\n  } else {\n    const item = $(node).first().json;\n    results[channel] = item.error ? { ok: false, error: describe(item.error).slice(0, 2000) } : { ok: true };\n  }\n}\n\nreturn [{ json: { notification_id: message.notification_id ?? null, results } }];\n"
+      },
+      "name": "Résultats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        600
+      ],
+      "id": "jobbrew-notify-09"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "name": "Réponse à Laravel",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        600
+      ],
+      "id": "jobbrew-notify-10"
+    }
+  ],
+  "connections": {
+    "Webhook notify": {
+      "main": [
+        [
+          {
+            "node": "Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message": {
+      "main": [
+        [
+          {
+            "node": "E-mail demandé ?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram demandé ?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ntfy demandé ?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Résultats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail demandé ?": {
+      "main": [
+        [
+          {
+            "node": "Envoyer par e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Telegram demandé ?": {
+      "main": [
+        [
+          {
+            "node": "Envoyer sur Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "ntfy demandé ?": {
+      "main": [
+        [
+          {
+            "node": "Envoyer sur ntfy",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Résultats": {
+      "main": [
+        [
+          {
+            "node": "Réponse à Laravel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "tags": []
+}

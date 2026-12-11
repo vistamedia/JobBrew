@@ -19,6 +19,7 @@ use App\Models\AiCall;
 use App\Models\Offer;
 use App\Models\Setting;
 use App\Models\Skill;
+use App\Notifications\OfferAlert;
 use App\Runs\RunCounts;
 use Tests\Support\AnalysisFixtures;
 
@@ -215,7 +216,7 @@ describe('the analysis job', function () {
         fakeAi([new AiCallFailed('La CLI Claude Code a échoué : erreur réseau')]);
         $offer = AnalysisFixtures::offer();
 
-        expect(fn () => (new AnalyzeOffer($offer->id))->handle(app(OfferAnalyzer::class), app(RunCounts::class)))
+        expect(fn () => (new AnalyzeOffer($offer->id))->handle(app(OfferAnalyzer::class), app(RunCounts::class), app(OfferAlert::class)))
             ->toThrow(AiCallFailed::class);
 
         (new AnalyzeOffer($offer->id))->failed(new AiCallFailed('La CLI Claude Code a échoué : erreur réseau'));

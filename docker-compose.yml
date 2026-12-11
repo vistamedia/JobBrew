@@ -74,6 +74,8 @@ services:
     depends_on:
       app:
         condition: service_healthy
+        # nginx resolves "app" once at start: restarted whenever app is recreated, or it answers 502 (decision 0065).
+        restart: true
     healthcheck:
       test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/up || exit 1"]
       interval: 30s

@@ -143,6 +143,25 @@ Le menu « Réglages » > « Recherches France Travail » règle ce que le robot
 - **Ce que Laravel garde** : une offre est lue en entier si son intitulé ou son extrait contient un **mot-clé**, ou si son intitulé contient un **mot large** ; dans ce second cas, elle n'est gardée que si son texte complet contient un mot-clé.
 - Une recherche se désactive ; elle n'est jamais supprimée.
 
+## Veille : les notifications
+
+JobBrew prévient par e-mail, et sur le téléphone par Telegram ou ntfy si vous l'avez choisi (réglages : « Paramètres », ci-dessous ; installation : guide d'installation, section 15) :
+
+- **Offre « Oui »** : dès que l'analyse donne « Oui », souvent pendant le passage. Le message donne l'intitulé, l'entreprise, le lieu, le contrat, le salaire, le score, la raison du verdict et le lien vers l'offre d'origine. Une offre n'est signalée qu'une fois.
+- **Résumé de passage** : quand un passage apporte du nouveau en « Oui », « Peut-être » ou « À compléter », une fois ses offres analysées ; il liste ces offres, « Oui » d'abord.
+- **Relances du jour** : au premier passage du matin, les candidatures envoyées dont la date de relance est atteinte. Passez-les en « Relancée » une fois la relance faite.
+- **Limite de l'IA** : quand le plafond du jour, le budget du mois ou une pause demandée par Claude arrête les analyses.
+
+Pendant la plage silencieuse (21 h à 7 h), les notifications attendent le premier passage qui la suit. Dans l'e-mail, « Ouvrir dans JobBrew » mène à la fiche, sur l'ordinateur seulement ; sur le téléphone, seul le lien vers l'offre d'origine sert.
+
+Le menu « Veille » > « Notifications » garde tout ce qui est parti : type, titre, canaux et statut (« Envoyée », « Envoyée en partie » quand un canal a échoué, « En attente » pendant la plage silencieuse, « À envoyer » tant que n8n ne l'a pas prise, « Échec »). Les filtres trient par type et par statut. **Envoyer un essai** vérifie vos réglages.
+
+![Journal des notifications](images/notifications-liste.png)
+
+La fiche d'une notification montre le message tel qu'il part par e-mail, la réponse de chaque canal et les liens vers l'offre ou le passage. **Renvoyer** relance seulement les canaux en échec ; **Envoyer maintenant** fait partir sans attendre une notification retenue par la plage silencieuse.
+
+![Résumé de passage](images/notification-resume.png)
+
 ## Profil maître
 
 Le profil maître fait foi : l'analyse des offres et la rédaction des lettres ne s'appuient que sur lui. Il se charge une fois avec `make seed-profile` (voir le guide d'installation), puis se modifie dans le menu « Profil maître ». **Chaque modification garde la version précédente.**
@@ -208,6 +227,12 @@ L'écran « Historique » liste toutes les modifications et suppressions du prof
 Le menu « Réglages » > « Paramètres » règle :
 
 - **Passages** : les horaires (au format HH:MM, Entrée après chacun) et les jours. Le message d'enregistrement donne le prochain passage.
+- **Notifications** :
+  - les **canaux** : e-mail, Telegram, ntfy, un au moins ;
+  - l'**adresse e-mail** (vide : celle de votre compte JobBrew), la **conversation Telegram** (chat id), le **serveur** et le **sujet ntfy** auquel votre téléphone est abonné ;
+  - la **plage silencieuse** (21:00 à 07:00 par défaut ; même heure de début et de fin : aucune) ;
+  - le **dernier envoi**, avec son erreur le cas échéant ;
+  - **Envoyer un essai** : enregistre les réglages, envoie un message sur chaque canal coché et affiche le résultat de chacun.
 - **Intelligence artificielle** :
   - le **pilote** : « Claude Code (abonnement) » ou « API Anthropic » (le jeton ou la clé se placent dans `.env`, voir le guide d'installation) ;
   - le **modèle**, avec ses prix publics (Claude Opus 5.5 par défaut), et l'**effort** (moyen par défaut) ;
@@ -218,14 +243,11 @@ Le menu « Réglages » > « Paramètres » règle :
   Une fois le plafond ou le budget atteint, les appels s'arrêtent ; les offres attendent et reprennent seules le lendemain, le mois suivant, ou dès que la limite est relevée.
 - **Republications et offres recyclées** : le seuil de similarité au-dessus duquel deux textes désignent la même offre (90 %), et les seuils du badge « Ancienne ou recyclée » (60 jours en ligne, 3 republications).
 
-Les notifications s'y ajouteront à l'étape 6.
-
 ![Paramètres](images/parametres.png)
 
 ## À venir
 
 | Tâche | Étape |
 | --- | --- |
-| Régler les notifications et la plage silencieuse | 6 |
 | Préparer un dossier de réponse, choisir et modifier une version de lettre | 7 |
 | Suivre les candidatures, marquer envoyée, exporter les démarches | 7 |

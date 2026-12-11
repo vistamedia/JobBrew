@@ -7,7 +7,9 @@
 #    Imported again whenever one of the two secrets changes.
 # 2. The "Gmail (JobBrew)" credential, created once and empty: Emmanuel fills
 #    in the Google client and signs in from the n8n editor. Never overwritten.
-# 3. The workflows of n8n/workflows/, imported at first start and whenever
+# 3. The notification credentials (decision 0061), created once: "SMTP
+#    (JobBrew)", pointing at Mailpit, and "Telegram (JobBrew)", empty.
+# 4. The workflows of n8n/workflows/, imported at first start and whenever
 #    their files change (edits made in the n8n editor are then replaced).
 #
 # Secrets only pass through a temporary file of the container, deleted at once.
@@ -96,6 +98,23 @@ if [ ! -f "${STATE}/gmail-credential" ]; then
     n8n import:credentials --input="${TMP}/gmail.json"
     date > "${STATE}/gmail-credential"
     log "Empty \"Gmail (JobBrew)\" credential created: fill it in from the n8n editor."
+fi
+
+# Notification channels (decision 0061), created once and never overwritten:
+# SMTP points at Mailpit until Emmanuel sets his own server in the n8n editor;
+# Telegram waits for the token of his bot.
+if [ ! -f "${STATE}/smtp-credential" ]; then
+    printf '%s' '[{"id":"JobBrewSmtp00001","name":"SMTP (JobBrew)","type":"smtp","data":{"user":"","password":"","host":"mailpit","port":1025,"secure":false,"disableStartTls":true,"hostName":""}}]' > "${TMP}/smtp.json"
+    n8n import:credentials --input="${TMP}/smtp.json"
+    date > "${STATE}/smtp-credential"
+    log "\"SMTP (JobBrew)\" credential created, pointing at Mailpit: set your own server from the n8n editor."
+fi
+
+if [ ! -f "${STATE}/telegram-credential" ]; then
+    printf '%s' '[{"id":"JobBrewTelegram1","name":"Telegram (JobBrew)","type":"telegramApi","data":{"accessToken":"","baseUrl":"https://api.telegram.org"}}]' > "${TMP}/telegram.json"
+    n8n import:credentials --input="${TMP}/telegram.json"
+    date > "${STATE}/telegram-credential"
+    log "Empty \"Telegram (JobBrew)\" credential created: paste the token of your bot from the n8n editor."
 fi
 
 if ls "${WORKFLOWS}"/*.json >/dev/null 2>&1; then

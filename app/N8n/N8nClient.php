@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Http;
  */
 final class N8nClient
 {
+    public const string RUN_WORKFLOW = 'JobBrew — Passage';
+
+    public const string NOTIFICATIONS_WORKFLOW = 'JobBrew — Notifications';
+
     /**
      * Webhook run-now: n8n asks should-run for a run of this trigger, answers
      * with the decision, then runs. The answer comes before the run is over.
@@ -38,12 +42,33 @@ final class N8nClient
     }
 
     /**
+     * Webhook notify (decision 0061): n8n delivers the notification on each
+     * channel asked for, then answers how each one went. The answer comes once
+     * every channel was tried: a few seconds.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed> answer for each channel
+     *
+     * @throws N8nException
+     */
+    public function notify(array $payload): array
+    {
+        $data = $this->post('notify', $payload, self::NOTIFICATIONS_WORKFLOW, timeout: 90);
+
+        if (! isset($data['results']) || ! is_array($data['results'])) {
+            throw new N8nException('n8n a répondu sans le résultat de chaque canal : '.mb_substr((string) json_encode($data, JSON_UNESCAPED_UNICODE), 0, 300));
+        }
+
+        return $data['results'];
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      *
      * @throws N8nException
      */
-    private function post(string $webhook, array $payload): array
+    private function post(string $webhook, array $payload, string $workflow = self::RUN_WORKFLOW, int $timeout = 30): array
     {
         $secret = (string) config('jobbrew.n8n.webhook_secret');
 
@@ -52,7 +77,7 @@ final class N8nClient
         }
 
         try {
-            $response = Http::timeout(30)
+            $response = Http::timeout($timeout)
                 ->acceptJson()
                 ->withHeaders([config('jobbrew.n8n.webhook_header') => $secret])
                 ->post(rtrim((string) config('jobbrew.n8n.base_url'), '/')."/webhook/{$webhook}", $payload);
@@ -62,7 +87,7 @@ final class N8nClient
 
         return match (true) {
             $response->successful() => (array) $response->json(),
-            $response->status() === 404 => throw new N8nException("Le webhook « {$webhook} » de n8n est introuvable : le workflow « JobBrew — Passage » n'est pas actif."),
+            $response->status() === 404 => throw new N8nException("Le webhook « {$webhook} » de n8n est introuvable : le workflow « {$workflow} » n'est pas actif."),
             in_array($response->status(), [401, 403], true) => throw new N8nException('n8n a refusé le secret du webhook : N8N_WEBHOOK_SECRET diffère entre .env et n8n. Relancez make up pour mettre n8n à jour.'),
             default => throw new N8nException("n8n a répondu HTTP {$response->status()} : ".mb_substr(trim($response->body()), 0, 300)),
         };

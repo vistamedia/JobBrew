@@ -14,3 +14,6 @@ Schedule::command('app:backup --if-older-than=25')->hourlyAt(30)->withoutOverlap
 
 // AI work left waiting: offers to analyse, alert e-mails of an unknown format (decision 0058).
 Schedule::command('ai:process-pending')->everyFifteenMinutes()->withoutOverlapping();
+
+// Run summaries whose analyses still wait after 30 minutes, notifications n8n did not take yet (decisions 0062 and 0063).
+Schedule::command('notifications:process')->everyFiveMinutes()->withoutOverlapping();

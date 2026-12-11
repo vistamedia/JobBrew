@@ -3,8 +3,10 @@
 use App\Ai\AiClients;
 use App\Enums\AiDriver;
 use App\Models\Setting;
+use App\Notifications\NotificationTransport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeAiClient;
+use Tests\Support\FakeNotificationTransport;
 use Tests\TestCase;
 
 /*
@@ -32,4 +34,12 @@ function fakeAi(array $answers, AiDriver $driver = AiDriver::ClaudeCode): FakeAi
     Setting::put(Setting::AI_DRIVER, $driver->value);
 
     return $fake;
+}
+
+/**
+ * The fake notify webhook put in place by tests/TestCase.php: what was sent, and how it answers (decision 0062).
+ */
+function fakeNotifications(): FakeNotificationTransport
+{
+    return app(NotificationTransport::class);
 }

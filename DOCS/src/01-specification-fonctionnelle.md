@@ -98,13 +98,15 @@ Le robot passe cinq fois par jour, du lundi au samedi, et prévient Emmanuel dan
 - Un passage traite toutes les sources, puis enregistre son bilan : compteurs par source (reçues, nouvelles, filtrées, déjà connues, hors recherche), erreurs, statut (réussi, partiel, échec).
 - Si l'ordinateur était éteint, le passage suivant reprend depuis le dernier passage réussi : rien n'est perdu. Au démarrage, si le dernier passage réussi date de plus de deux heures, un passage de rattrapage est lancé aussitôt.
 
-**Notifications**
+**Notifications** (décisions 0061 à 0064)
 
-- **Alerte immédiate** pour chaque nouvelle offre « Oui » : intitulé, entreprise, lieu, contrat, salaire, deux lignes sur le verdict, lien vers l'offre d'origine.
-- **Résumé de passage**, envoyé seulement s'il y a du nouveau en « Oui », « Peut-être » ou « À compléter ».
-- **Relances**, chaque matin au premier passage : candidatures envoyées depuis 10 jours.
-- **Plage silencieuse** de 21 h à 7 h : les alertes attendent le premier passage du matin.
-- Canal : e-mail par défaut, et notification sur téléphone (Telegram ou ntfy) si Emmanuel le choisit.
+- **Alerte immédiate** pour chaque nouvelle offre « Oui » : intitulé, entreprise, lieu, contrat, salaire, score, les deux phrases du verdict, lien vers l'offre d'origine. Elle part dès que l'analyse donne « Oui », souvent avant la fin du passage, car l'analyse commence dès qu'une offre arrive. Une offre n'a qu'une alerte, la première fois qu'elle devient « Oui », quel que soit ce qui a lancé l'analyse (passage, offre d'alerte complétée, texte collé, « Relancer l'analyse ») ; jamais pour un doublon, une republication ou une offre écartée.
+- **Résumé de passage**, envoyé seulement s'il y a du nouveau en « Oui », « Peut-être » ou « À compléter » : quand le passage est terminé et que ses offres sont analysées, ou 30 minutes après sa fin si des analyses attendent encore (limite de l'IA), en le disant. Il donne les nombres par verdict, puis chaque offre, « Oui » d'abord, avec la raison du verdict et son lien.
+- **Relances**, chaque matin au premier passage : les candidatures « Envoyée » dont la date de relance (10 jours après l'envoi) est atteinte. Elles reviennent chaque matin tant que la candidature reste « Envoyée ».
+- **Limites de l'IA** : quand le plafond d'appels du jour, le budget du mois ou une pause demandée par Claude arrête les analyses, une notification le dit, une fois par jour (une fois par mois pour le budget).
+- **Plage silencieuse** de 21 h à 7 h, réglable : ce qui arrive pendant la plage attend le premier passage qui la suit (le dimanche, sans passage, jusqu'au lundi matin ou à un « Lancer un passage »).
+- **Canaux** : e-mail par défaut, et notification sur téléphone par Telegram ou ntfy si Emmanuel le choisit, dans « Paramètres ». n8n envoie ; l'application rédige les messages et ne fait qu'appeler n8n. Le lien vers la fiche JobBrew n'est que dans l'e-mail : il ne s'ouvre que sur l'ordinateur d'Emmanuel ; sur téléphone, seul le lien vers l'offre d'origine sert.
+- Chaque notification est gardée avec la réponse de chaque canal : écran « Notifications ». « Envoyer un essai », dans « Paramètres », vérifie les réglages.
 
 ## Traitement d'une offre
 
@@ -180,7 +182,7 @@ Claude analyse chaque offre complète qui franchit les filtres, à partir du pro
 - **Tableau des écarts.** Pour chaque exigence de l'offre : le niveau demandé, le niveau du profil maître, les preuves (chacune est une ligne citée du profil) et l'écart : aucun, petit écart, écart net. Le niveau du profil vient toujours de la base : il n'est jamais surestimé. Puis les critères : lieu, contrat, salaire, télétravail, poste et technologies, chacun conforme, à négocier ou rédhibitoire.
 - **Contrôles.** La réponse doit suivre son schéma JSON et les règles du verdict ci-dessus ; un écart n'est jamais plus petit que la différence des niveaux ; chaque preuve citée existe. Une réponse invalide a droit à une seconde demande, qui lui dit ce qui n'allait pas ; une seconde réponse invalide, ou trois erreurs d'appel, donnent le statut « Analyse en échec ».
 - **Une seule analyse par offre.** Une requête déjà répondue n'est pas renvoyée ; une offre déjà analysée ne l'est pas de nouveau quand un autre texte arrive. « Relancer l'analyse » en demande une nouvelle.
-- **Coûts.** Chaque appel est gardé dans le journal `ai_calls`, avec sa réponse, ses jetons, son coût estimé et sa durée. Avec l'abonnement, un plafond d'appels par jour (40 par défaut) ; avec l'API, un budget mensuel (20 € par défaut). Une limite atteinte arrête les appels : les offres restent « À analyser », la liste des offres et « Paramètres » en donnent la raison, et l'analyse reprend seule dès que la limite est levée. La notification par e-mail viendra avec l'étape 6.
+- **Coûts.** Chaque appel est gardé dans le journal `ai_calls`, avec sa réponse, ses jetons, son coût estimé et sa durée. Avec l'abonnement, un plafond d'appels par jour (40 par défaut) ; avec l'API, un budget mensuel (20 € par défaut). Une limite atteinte arrête les appels : les offres restent « À analyser », la liste des offres et « Paramètres » en donnent la raison, une notification prévient Emmanuel, et l'analyse reprend seule dès que la limite est levée.
 
 ## Écrans
 
@@ -196,8 +198,9 @@ Filament est le poste de travail d'Emmanuel, en français, avec un seul compte.
 | Candidatures | Suivi par statut, en liste et en tableau Kanban ; dates d'envoi et de relance ; notes | Changer de statut, exporter les démarches en CSV |
 | Profil maître | Compétences et niveaux, expériences, critères, filtres, termes interdits, versions du CV ; historique des modifications | Modifier ; chaque modification garde la version précédente, qui peut être comparée et restaurée |
 | Passages | Journal des passages, compteurs par source, verdicts des nouvelles offres, robot France Travail, e-mails, erreurs, offres vues par le robot avec la raison de leur lecture | Lancer un passage, relancer un passage en échec ou partiel |
+| Notifications | Alertes, résumés, relances et limites de l'IA envoyés, avec leur texte et la réponse de chaque canal ; filtres par type et statut | Envoyer un essai, envoyer maintenant (notification en attente), renvoyer sur les canaux en échec |
 | Recherches France Travail | Lieu, rayon, domaine, contrats, mots-clés et mots larges de chaque recherche | Créer, modifier, désactiver |
-| Paramètres | Horaires et jours de passage, canal de notification, plage silencieuse, pilote et modèle d'IA, budget mensuel, plafond d'appels par jour, seuils d'offre recyclée, consommation du mois | Modifier |
+| Paramètres | Horaires et jours de passage, canaux de notification et leurs adresses, plage silencieuse, pilote et modèle d'IA, budget mensuel, plafond d'appels par jour, seuils d'offre recyclée, consommation du mois | Modifier, envoyer une notification d'essai |
 
 - « Marquer envoyée » enregistre la date d'envoi et calcule la relance à 10 jours. Rien n'est envoyé par l'application.
 - L'export CSV des démarches contient : date, entreprise, poste, lien, source, statut. Il sert de justificatif pour France Travail.
@@ -232,17 +235,18 @@ Après chaque génération, l'application cherche les termes interdits du profil
 | 3. Ingestion | API d'ingestion, conservation intégrale, normalisation, dédoublonnage, filtres, analyseurs d'alertes, écrans des offres | Livrée |
 | 4. Workflows n8n | Passages planifiés et manuels, robot France Travail, Gmail, rattrapage, journal des passages | Livrée |
 | 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, analyse et tableau des écarts, verdicts, scores, journal, budget et plafond, repli IA des e-mails | Livrée |
-| 6. Notifications | Alertes, résumés, relances, plage silencieuse | À venir |
+| 6. Notifications | Alertes, résumés, relances, limites de l'IA, plage silencieuse, canaux e-mail, Telegram et ntfy | Livrée |
 | 7. Dossier de réponse et suivi | Dossiers, versions de lettre, candidatures, export CSV | À venir |
 | 8. Vitrine | README, captures, intégration continue | À venir |
 
-À l'étape 5, sont en service :
+À l'étape 6, sont en service :
 
 - la connexion, et un tableau de bord avec le dernier passage ;
 - les écrans du profil maître et leur historique ;
 - les passages : planifiés cinq fois par jour, manuels, de rattrapage ; le robot du site de France Travail ; la lecture des alertes Gmail ; le journal des passages, avec les verdicts des nouvelles offres ;
 - la conservation intégrale, la normalisation, le dédoublonnage, les republications, les six filtres rédhibitoires, les analyseurs LinkedIn et Free-Work, et le repli IA pour les autres plateformes ;
 - l'analyse par Claude des offres complètes, par l'abonnement ou par l'API : tableau des écarts, verdict, raison, score, entrée dans le suivi « À valider » des offres « Oui » et « Peut-être » ; le journal des appels, le plafond par jour et le budget par mois ;
-- les écrans « Offres » (liste, fiche avec le tableau des écarts, saisie, collage du texte complet, relance de l'analyse), « E-mails d'alerte », « Passages », « Recherches France Travail » et « Paramètres » (dont l'IA et la consommation du mois).
+- les notifications : alerte pour chaque nouvelle offre « Oui », résumé de passage, relances du matin, limites de l'IA, plage silencieuse ; par e-mail, Telegram ou ntfy, envoyées par n8n ; leur journal et l'essai des réglages ;
+- les écrans « Offres » (liste, fiche avec le tableau des écarts, saisie, collage du texte complet, relance de l'analyse), « E-mails d'alerte », « Passages », « Notifications », « Recherches France Travail » et « Paramètres » (dont l'IA, la consommation du mois et les notifications).
 
-Le pilote « Claude Code » attend le jeton qu'Emmanuel génère avec `claude setup-token` (guide d'installation) : d'ici là, les offres complètes restent « À analyser », et l'écran des offres le signale.
+Les e-mails partent par le serveur SMTP réglé dans n8n : Mailpit (`127.0.0.1:8462`) tant qu'Emmanuel n'y a pas mis le sien. Les relances ne concernent que des candidatures marquées « Envoyée », ce que l'écran des candidatures permettra à l'étape 7.

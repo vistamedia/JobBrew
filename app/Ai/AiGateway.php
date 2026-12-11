@@ -19,6 +19,8 @@ use Throwable;
  *    lock, so two workers cannot both pass the last unit of the cap.
  * 4. The answer is kept in full with its tokens, cost and duration; an error is
  *    kept with whatever text came back.
+ * 5. A limit or a pause that stops the calls raises AiLimitReached: Emmanuel
+ *    is told by a notification (decision 0063).
  */
 final class AiGateway
 {
@@ -38,6 +40,24 @@ final class AiGateway
      * @throws AiCallFailed when the call gives no usable answer
      */
     public function send(AiRequest $request, int $attempt = 1, bool $reuse = true, ?AiSettings $settings = null): AiResult
+    {
+        try {
+            return $this->sendOrRefuse($request, $attempt, $reuse, $settings);
+        } catch (AiUnavailable $exception) {
+            // Daily cap, monthly budget or pause: Emmanuel is told (decision 0063).
+            if ($exception->isTemporary()) {
+                AiLimitReached::dispatch($exception->reason, $exception->getMessage());
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @throws AiUnavailable
+     * @throws AiCallFailed
+     */
+    private function sendOrRefuse(AiRequest $request, int $attempt, bool $reuse, ?AiSettings $settings): AiResult
     {
         $settings ??= AiSettings::current();
         $hash = $request->fingerprint($settings->model, $settings->effort);

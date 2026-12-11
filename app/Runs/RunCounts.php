@@ -10,6 +10,8 @@ use App\Models\Offer;
 use App\Models\OfferPayload;
 use App\Models\Run;
 use App\Models\Source;
+use App\Notifications\RunSummaries;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Counters of a run (runs.counts, decision 0047), computed from what the run
@@ -31,7 +33,10 @@ final class RunCounts
     /** Counters of the verdicts of the new offers, in display order. */
     public const array VERDICT_KEYS = ['yes', 'maybe', 'no', 'incomplete', 'pending', 'failed'];
 
-    public function __construct(private readonly AlertParsers $parsers) {}
+    public function __construct(
+        private readonly AlertParsers $parsers,
+        private readonly RunSummaries $summaries,
+    ) {}
 
     public function refresh(Run $run): void
     {
@@ -80,6 +85,25 @@ final class RunCounts
         $verdicts = $this->verdicts($run);
 
         $run->updateCounts(fn (array $counts): array => array_merge($counts, ['sources' => $sources, 'emails' => $emails, 'verdicts' => $verdicts]));
+
+        // The summary of a finished run leaves once all it brought is processed (decision 0063).
+        $this->summaries->consider($run);
+    }
+
+    /**
+     * What the run brought that is still being processed: pages and e-mails
+     * not read yet, e-mails waiting for the AI fallback, offers waiting for
+     * their analysis.
+     */
+    public static function waiting(Run $run): int
+    {
+        $counts = $run->counts ?? [];
+        $pages = array_sum(array_map(fn (mixed $source): int => (int) ($source['pending'] ?? 0), (array) ($counts['sources'] ?? [])));
+
+        return $pages
+            + (int) ($counts['emails']['pending'] ?? 0)
+            + (int) ($counts['emails']['unknown_format'] ?? 0)
+            + (int) ($counts['verdicts']['pending'] ?? 0);
     }
 
     /**
@@ -95,21 +119,31 @@ final class RunCounts
     }
 
     /**
-     * Verdicts of the offers the run created: from its France Travail pages, and from its alert e-mails.
+     * The offers the run created: from its France Travail pages, and from its alert e-mails.
+     *
+     * @return Builder<Offer>
+     */
+    public static function newOffers(Run $run): Builder
+    {
+        $fromPages = OfferPayload::query()->where('run_id', $run->id)->whereIn('outcome', ['created', 'filtered'])->select('offer_id');
+        $emailSources = Source::query()->whereIn('type', array_filter(SourceType::cases(), fn (SourceType $type): bool => str_starts_with($type->value, 'gmail_')))->select('id');
+        $fromEmails = AlertEmail::query()->where('run_id', $run->id)->select('id');
+
+        return Offer::query()->where(fn (Builder $query) => $query
+            ->whereIn('id', $fromPages)
+            ->orWhere(fn (Builder $query) => $query->whereIn('alert_email_id', $fromEmails)->whereIn('source_id', $emailSources)));
+    }
+
+    /**
+     * Verdicts of the offers the run created.
      *
      * @return array<string, int>
      */
     private function verdicts(Run $run): array
     {
-        $fromPages = OfferPayload::query()->where('run_id', $run->id)->whereIn('outcome', ['created', 'filtered'])->select('offer_id');
-        $emailSources = Source::query()->whereIn('type', array_filter(SourceType::cases(), fn (SourceType $type): bool => str_starts_with($type->value, 'gmail_')))->select('id');
-        $fromEmails = AlertEmail::query()->where('run_id', $run->id)->select('id');
         $verdicts = array_fill_keys(self::VERDICT_KEYS, 0);
 
-        Offer::query()
-            ->where(fn ($query) => $query
-                ->whereIn('id', $fromPages)
-                ->orWhere(fn ($query) => $query->whereIn('alert_email_id', $fromEmails)->whereIn('source_id', $emailSources)))
+        self::newOffers($run)
             ->get(['id', 'verdict', 'analysis_status'])
             ->each(function (Offer $offer) use (&$verdicts): void {
                 $key = match (true) {

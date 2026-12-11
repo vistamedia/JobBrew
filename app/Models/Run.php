@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * POST /api/runs/{run}/finish (decisions 0046 and 0047). The data received
  * during the run carries its identifier; its errors are kept in full.
  */
-#[Fillable(['trigger', 'n8n_execution_id', 'retry_of_id', 'started_at', 'finished_at', 'status', 'since', 'counts', 'errors'])]
+#[Fillable(['trigger', 'n8n_execution_id', 'retry_of_id', 'started_at', 'finished_at', 'summarized_at', 'status', 'since', 'counts', 'errors'])]
 class Run extends Model
 {
     /**
@@ -90,6 +90,7 @@ class Run extends Model
             'status' => RunStatus::class,
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
+            'summarized_at' => 'datetime',
             'since' => 'datetime',
             'counts' => 'array',
             'errors' => 'array',

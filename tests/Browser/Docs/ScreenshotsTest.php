@@ -3,6 +3,7 @@
 use App\Enums\SkillLevel;
 use App\Models\AlertEmail;
 use App\Models\Offer;
+use App\Models\OutgoingNotification;
 use App\Models\ProfileRevision;
 use App\Models\Run;
 use App\Models\SearchQuery;
@@ -174,7 +175,8 @@ describe('offers', function () {
 
     it('captures the settings', function () {
         visit('/parametres')
-            ->resize(1280, 1900)
+            ->resize(1280, 2750)
+            ->assertSee('Plage silencieuse : début')
             ->assertSee('Intelligence artificielle')
             ->assertSee('Appels à Claude ce mois-ci')
             ->assertSee('Republications et offres recyclées')
@@ -226,6 +228,25 @@ describe('runs', function () {
             ->screenshot(fullPage: false, filename: 'tableau-de-bord');
 
         documentationImage('tableau-de-bord');
+    });
+
+    it('captures the notification log', function () {
+        visit('/notifications')
+            ->resize(1440, 650)
+            ->assertSee('Relances du jour : 1 candidature')
+            ->assertSee('Envoyée en partie')
+            ->screenshot(fullPage: false, filename: 'notifications-liste');
+
+        documentationImage('notifications-liste');
+    });
+
+    it('captures a run summary', function () {
+        visit('/notifications/'.OutgoingNotification::where('kind', 'run_summary')->sole()->id)
+            ->resize(1280, 1500)
+            ->assertSee('Réponse de chaque canal')
+            ->screenshot(fullPage: false, filename: 'notification-resume');
+
+        documentationImage('notification-resume');
     });
 
     it('captures a France Travail search', function () {

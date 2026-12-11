@@ -4,9 +4,11 @@ namespace Tests;
 
 use App\Ai\AiClients;
 use App\Enums\AiDriver;
+use App\Notifications\NotificationTransport;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use RuntimeException;
 use Tests\Support\FakeAiClient;
+use Tests\Support\FakeNotificationTransport;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -31,6 +33,9 @@ abstract class TestCase extends BaseTestCase
     /**
      * No test reaches Claude: both drivers are replaced by unconfigured fakes,
      * which send nothing; a test that needs answers calls fakeAi().
+     *
+     * No test reaches n8n either: notifications go to a fake transport, which
+     * records them (fakeNotifications() gives it).
      */
     protected function setUp(): void
     {
@@ -39,5 +44,7 @@ abstract class TestCase extends BaseTestCase
         $clients = $this->app->make(AiClients::class);
         $clients->fake(FakeAiClient::unconfigured(AiDriver::ClaudeCode));
         $clients->fake(FakeAiClient::unconfigured(AiDriver::AnthropicApi));
+
+        $this->app->instance(NotificationTransport::class, new FakeNotificationTransport);
     }
 }

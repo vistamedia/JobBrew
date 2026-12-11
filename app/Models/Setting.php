@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An application setting: repost thresholds (step 3), run times and days
- * (step 4), AI driver, model, budget and daily cap (step 5), notifications
- * (step 6). Defaults are inserted by the migrations.
+ * (step 4), AI driver, model, budget and daily cap (step 5), notification
+ * channels and quiet hours (step 6). Defaults are inserted by the migrations.
  */
 #[Fillable(['key', 'value'])]
 class Setting extends Model
@@ -43,9 +43,36 @@ class Setting extends Model
     /** Calls per day at most with the claude_code driver (decision 0057). */
     public const string AI_DAILY_CAP = 'ai_daily_call_cap';
 
+    /** Notification channels (App\Enums\NotificationChannel): email, telegram, ntfy (decision 0061). */
+    public const string NOTIFICATION_CHANNELS = 'notification_channels';
+
+    /** E-mail address of the notifications; empty: the address of the JobBrew account. */
+    public const string NOTIFICATION_EMAIL = 'notification_email';
+
+    /** Telegram chat with Emmanuel's bot, where the notifications go. */
+    public const string TELEGRAM_CHAT_ID = 'telegram_chat_id';
+
+    /** ntfy server, https://ntfy.sh by default. */
+    public const string NTFY_SERVER = 'ntfy_server';
+
+    /** ntfy topic Emmanuel subscribes to; random, it acts as a password. */
+    public const string NTFY_TOPIC = 'ntfy_topic';
+
+    /** Start and end of the quiet hours, "HH:MM" (decision 0063). */
+    public const string QUIET_HOURS_START = 'quiet_hours_start';
+
+    public const string QUIET_HOURS_END = 'quiet_hours_end';
+
     public static function valueOf(string $key, mixed $default = null): mixed
     {
         return static::query()->firstWhere('key', $key)?->value ?? $default;
+    }
+
+    public static function string(string $key, string $default = ''): string
+    {
+        $value = static::valueOf($key);
+
+        return is_string($value) ? trim($value) : $default;
     }
 
     public static function integer(string $key, int $default): int

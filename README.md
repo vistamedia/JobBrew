@@ -2,9 +2,9 @@
 
 Assistant de recherche d'emploi : JobBrew surveille les offres ciblées plusieurs fois par jour, les conserve en entier, les trie, puis prépare pour chaque offre retenue un dossier de réponse avec plusieurs versions de lettre. **Il n'envoie jamais rien** : Emmanuel lit, corrige, valide et envoie lui-même.
 
-> **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. Several times a day, n8n reads the public France Travail job board (with a polite, self-identified robot that follows robots.txt, since France Travail withdrew its job-offers API) and the job-alert e-mails of a Gmail label. Laravel decides which pages to read, stores every offer in full, deduplicates and filters them, asks Claude for an analysis, and prepares cover-letter drafts. A human validates and sends every application: the app never sends anything, and never reads LinkedIn, Welcome to the Jungle or Free-Work pages.
+> **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. Several times a day, n8n reads the public France Travail job board (with a polite, self-identified robot that follows robots.txt, since France Travail withdrew its job-offers API) and the job-alert e-mails of a Gmail label. Laravel decides which pages to read, stores every offer in full, deduplicates and filters them, asks Claude for an analysis, notifies its owner of every matching offer (e-mail, Telegram or ntfy, sent by n8n), and prepares cover-letter drafts. A human validates and sends every application: the app never sends anything, and never reads LinkedIn, Welcome to the Jungle or Free-Work pages.
 
-**État : étape 5 sur 8 livrée** (socle Docker, connexion, profil maître avec son historique, ingestion des offres avec conservation intégrale, dédoublonnage, republications et filtres rédhibitoires, lecture des alertes, passages planifiés, manuels et de rattrapage par n8n, robot du site de France Travail, journal des passages, analyse de chaque offre par Claude avec son tableau des écarts, verdict et score, par l'abonnement Claude ou l'API, avec plafond et budget). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
+**État : étape 6 sur 8 livrée** (socle Docker, connexion, profil maître avec son historique, ingestion des offres avec conservation intégrale, dédoublonnage, republications et filtres rédhibitoires, lecture des alertes, passages planifiés, manuels et de rattrapage par n8n, robot du site de France Travail, journal des passages, analyse de chaque offre par Claude avec son tableau des écarts, verdict et score, par l'abonnement Claude ou l'API, avec plafond et budget ; notifications par e-mail, Telegram ou ntfy : alerte pour chaque offre « Oui », résumé de passage, relances, limites de l'IA, plage silencieuse). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
 
 ![Liste des offres, sur les données de démonstration](DOCS/src/images/offres-liste.png)
 
@@ -21,7 +21,7 @@ Chercher un emploi, c'est surveiller plusieurs sites chaque jour, relire les mê
 
 ## Gmail et confidentialité
 
-JobBrew est un outil personnel : il tourne sur l'ordinateur de son auteur, n'est pas hébergé en ligne et n'a pas d'autres utilisateurs. Il se connecte au compte Gmail de son auteur par OAuth, avec la seule portée `gmail.modify`, pour lire les e-mails d'alertes d'offres rangés sous le libellé « Offres » et leur ajouter le libellé « Offres/traité » une fois enregistrés. Il n'envoie, ne supprime et ne déplace aucun e-mail. À Claude ne partent que le texte des offres, le profil professionnel sans nom ni coordonnées, et le contenu des alertes d'un site que JobBrew ne sait pas lire lui-même. Détails : [règles de confidentialité](PRIVACY.md).
+JobBrew est un outil personnel : il tourne sur l'ordinateur de son auteur, n'est pas hébergé en ligne et n'a pas d'autres utilisateurs. Il se connecte au compte Gmail de son auteur par OAuth, avec la seule portée `gmail.modify`, pour lire les e-mails d'alertes d'offres rangés sous le libellé « Offres » et leur ajouter le libellé « Offres/traité » une fois enregistrés. Il n'envoie, ne supprime et ne déplace aucun e-mail. Ses notifications partent par le serveur SMTP, Telegram ou ntfy que choisit son utilisateur, jamais par Gmail. À Claude ne partent que le texte des offres, le profil professionnel sans nom ni coordonnées, et le contenu des alertes d'un site que JobBrew ne sait pas lire lui-même. Détails : [règles de confidentialité](PRIVACY.md).
 
 ## Architecture
 
@@ -30,6 +30,7 @@ flowchart LR
     n8n["n8n<br/>horaires, collecte, notifications"] -- API JSON --> laravel["Laravel + Filament<br/>données, règles, IA"]
     laravel -- webhooks --> n8n
     n8n --> sources["Site de France Travail<br/>Gmail"]
+    n8n --> notif["E-mail, Telegram, ntfy"]
     laravel --> ia["Claude"]
     humain(("Emmanuel")) -- valide et envoie lui-même --> laravel
 ```
@@ -51,6 +52,8 @@ Pour essayer avec des données fictives : `make seed-demo`. Pour charger un vrai
 JobBrew répond sur http://127.0.0.1:8460, n8n sur http://127.0.0.1:8461. Pas à pas : [guide d'installation](DOCS/05-guide-installation.pdf).
 
 **Analyse par IA.** Deux pilotes, au choix dans « Paramètres » : la CLI officielle Claude Code avec le jeton de votre propre abonnement (`claude setup-token`, dans `CLAUDE_CODE_OAUTH_TOKEN`), ou une clé d'API facturée à l'usage (`ANTHROPIC_API_KEY`). Si vous installez JobBrew pour vous-même, la clé d'API est le choix conseillé. `make artisan c="ai:check"` vérifie la connexion.
+
+**Notifications.** Par e-mail (dans Mailpit, sur http://127.0.0.1:8462, tant que le serveur SMTP n'est pas réglé dans n8n), et sur le téléphone par Telegram ou ntfy ; « Paramètres » > « Envoyer un essai » vérifie les réglages.
 
 ![Tableau des écarts d'une offre, sur les données de démonstration](DOCS/src/images/offre-ecarts.png)
 
@@ -74,7 +77,7 @@ Les sources sont en Markdown dans `DOCS/src/` ; `make docs` régénère les PDF.
 make test
 ```
 
-Pest pour la logique, et le plugin navigateur de Pest, qui pilote Playwright, pour chaque écran. Aucun appel réseau réel : les pages de France Travail sont des copies fictives, les webhooks de n8n sont simulés, Claude est remplacé par un faux client (la CLI et l'API sont simulées pour tester les deux pilotes).
+Pest pour la logique, et le plugin navigateur de Pest, qui pilote Playwright, pour chaque écran. Aucun appel réseau réel : les pages de France Travail sont des copies fictives, les webhooks de n8n et les envois de notifications sont simulés, Claude est remplacé par un faux client (la CLI et l'API sont simulées pour tester les deux pilotes).
 
 ## Technologies
 

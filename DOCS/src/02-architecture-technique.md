@@ -14,7 +14,7 @@ flowchart LR
         app --> redis[("redis<br/>files et cache")]
         queue["queue<br/>analyses IA, notifications"] --> redis
         queue --> db
-        scheduler["scheduler<br/>sauvegardes, rattrapage"] --> db
+        scheduler["scheduler<br/>sauvegardes, rattrapage,<br/>reprises"] --> db
         n8n["n8n<br/>horaires, collecte, notifications"]
         mailpit["mailpit<br/>e-mails de développement"]
         n8n -- "http://web/api/..." --> web
@@ -25,7 +25,7 @@ flowchart LR
     Emmanuel -- "127.0.0.1:8461" --> n8n
     n8n --> FT["Site de France Travail<br/>(robot, robots.txt respecté)"]
     n8n --> Gmail["Gmail, libellé « Offres »"]
-    n8n --> Notif["E-mail, Telegram ou ntfy"]
+    n8n --> Notif["E-mail (SMTP), Telegram ou ntfy"]
     queue --> IA["Claude : CLI ou API"]
 ```
 
@@ -35,12 +35,12 @@ flowchart LR
 | --- | --- | --- | --- |
 | `app` | `jobbrew-app:local` (construite) | PHP-FPM 8.5, Laravel 13, Filament 5 ; prépare l'application au démarrage | aucun |
 | `queue` | `jobbrew-app:local` | `php artisan queue:work` : analyses IA, dossiers de réponse, notifications. Contient la CLI officielle Claude Code | aucun |
-| `scheduler` | `jobbrew-app:local` | `php artisan schedule:work` : sauvegardes, relances ; au démarrage, rattrapage des passages | aucun |
+| `scheduler` | `jobbrew-app:local` | `php artisan schedule:work` : sauvegardes, analyses en attente, résumés de passage en retard, notifications à réessayer ; au démarrage, rattrapage des passages | aucun |
 | `web` | `nginx:1.30.9-alpine` | Sert les fichiers publics et transmet le reste à `app` | `127.0.0.1:8460` |
 | `db` | `mysql:8.4.13` | Base de l'application (`jobbrew`) et base de test (`jobbrew_test`) | aucun |
 | `redis` | `redis:8.12.2-alpine` | Files d'attente et cache, avec journal sur disque | aucun |
 | `n8n` | `docker.n8n.io/n8nio/n8n:3.5.6` | Horaires, collecte, notifications ; base SQLite ; workflows et identifiants importés au démarrage | `127.0.0.1:8461` |
-| `mailpit` | `axllent/mailpit:v1.34.1` | Capture les e-mails sortants (profil `dev`) | `127.0.0.1:8462` |
+| `mailpit` | `axllent/mailpit:v1.34.1` | Capture les e-mails sortants (profil `dev`) : les notifications y arrivent tant que l'identifiant SMTP de n8n n'a pas d'autre serveur | `127.0.0.1:8462` |
 
 **Règles de déploiement**
 
@@ -136,6 +136,8 @@ flowchart LR
         offers --> ai_calls
     end
     cv_versions --> applications
+    offers --> outgoing_notifications[outgoing_notifications]
+    runs --> outgoing_notifications
     settings[settings]
 ```
 
@@ -145,6 +147,7 @@ flowchart LR
 - Les seuils de republication et d'offre recyclée, les horaires et les jours de passage sont dans `settings` (décisions 0040 et 0046).
 - Chaque offre vue par le robot dans une page de résultats a sa ligne dans `search_results`, avec la raison pour laquelle sa fiche a été lue ou non (décision 0045).
 - Chaque appel à l'IA a sa ligne dans `ai_calls`, avec sa réponse entière ; l'analyse d'une offre est dans `offers.analysis`, avec l'appel qui l'a donnée (décisions 0056 et 0057).
+- Chaque notification a sa ligne dans `outgoing_notifications`, avec une clé unique (une alerte par offre, un résumé par passage…) et la réponse de chaque canal (décision 0062). `runs.summarized_at` note que le résumé d'un passage a été décidé. Les canaux et la plage silencieuse sont dans `settings`.
 - Rien n'est supprimé côté offres : écarter une offre l'archive.
 
 ## Profil maître
@@ -167,7 +170,7 @@ n8n et Laravel se parlent par une petite API JSON authentifiée, dans les deux s
 | `POST /api/runs/abort` | Workflow d'erreur de n8n | Ferme en échec le passage d'une exécution arrêtée sur une erreur |
 | `POST /api/offers/ingest` | n8n | Une réponse de l'API « Offres d'emploi » ; inutilisé tant que France Travail ne la propose plus (décision 0037) |
 | Webhook n8n `run-now` | Laravel | Lance un passage immédiat : bouton « Lancer un passage », « Relancer », rattrapage (décision 0048) |
-| Webhook n8n `notify` | Laravel | Envoie une alerte, un résumé ou des relances (étape 6) |
+| Webhook n8n `notify` | Laravel | Envoie une notification sur les canaux demandés et répond le résultat de chacun (décision 0061) |
 
 - n8n vers Laravel : jeton `Bearer` (`N8N_API_TOKEN`), comparé en temps constant ; sans jeton configuré, l'API refuse tout (401). Laravel vers n8n : en-tête `X-JobBrew-Secret` (`N8N_WEBHOOK_SECRET`), vérifié par n8n.
 - Ce qui arrive sur `/api/*` n'est ni rogné ni transformé : les middlewares `TrimStrings` et `ConvertEmptyStringsToNull` y sont coupés.
@@ -175,10 +178,11 @@ n8n et Laravel se parlent par une petite API JSON authentifiée, dans les deux s
 
 ### Workflows n8n
 
-Deux workflows sont exportés en JSON dans `n8n/workflows/`, sans identifiants (décision 0050) :
+Trois workflows sont exportés en JSON dans `n8n/workflows/`, sans identifiants (décisions 0050 et 0061) :
 
 - **JobBrew — Passage** (`passage.json`), publié : deux déclencheurs et trois branches exécutées l'une après l'autre ;
-- **JobBrew — Erreur de passage** (`erreur-de-passage.json`) : si le premier s'arrête sur une erreur, il appelle `runs/abort`.
+- **JobBrew — Erreur de passage** (`erreur-de-passage.json`) : si le premier s'arrête sur une erreur, il appelle `runs/abort` ;
+- **JobBrew — Notifications** (`notifications.json`), publié : le webhook `notify` (section « Notifications »).
 
 ```mermaid
 flowchart LR
@@ -196,7 +200,8 @@ Au démarrage du conteneur n8n, `docker/n8n/init.sh` :
 1. la première fois seulement, démarre n8n une fois, sur un port à part et jusqu'à la fin de son démarrage, pour qu'il crée sa clé de chiffrement (les commandes d'import la demandent) ; si l'import échoue, ce premier démarrage est refait au démarrage suivant ;
 2. crée les identifiants internes depuis `.env` : « API JobBrew (Laravel) » (jeton Bearer) et « Secret des webhooks JobBrew » (en-tête), de nouveau quand un secret change ;
 3. crée une fois l'identifiant « Gmail (JobBrew) », vide, limité à la portée `gmail.modify` (décision 0051) ;
-4. importe les workflows au premier démarrage et quand leurs fichiers changent, puis publie « JobBrew — Passage ».
+4. crée une fois les identifiants des notifications (décision 0061) : « SMTP (JobBrew) », pointé sur Mailpit, et « Telegram (JobBrew) », vide ; Emmanuel les complète dans l'éditeur de n8n, et ils ne sont plus jamais écrasés ;
+5. importe les workflows au premier démarrage et quand leurs fichiers changent, puis publie « JobBrew — Passage » et « JobBrew — Notifications ».
 
 Les secrets ne passent que par un fichier temporaire du conteneur, supprimé aussitôt. Une modification faite dans l'éditeur de n8n est remplacée quand le fichier du dépôt change : il faut la reporter dans le dépôt.
 
@@ -318,6 +323,55 @@ flowchart LR
 - **Files** (décision 0058) : `queue:work redis --queue=default,ai` traite l'ingestion avant les analyses ; une tâche d'IA dispose de 660 secondes. Rien ne peut partir : l'offre reste « À analyser » ; deux réponses invalides ou trois erreurs : « Analyse en échec ». `php artisan ai:process-pending`, tous les quarts d'heure, remet en file ce qui attend dès qu'aucune limite ne bloque.
 - **Essai** : `php artisan ai:check` envoie une courte requête sans donnée personnelle par le pilote choisi et affiche la réponse, les jetons et le coût.
 
+## Notifications
+
+Laravel décide quand prévenir Emmanuel et rédige les messages ; n8n les envoie sur les canaux choisis (décisions 0061 à 0064).
+
+```mermaid
+flowchart LR
+    an["AnalyzeOffer<br/>premier « Oui »"] --> alert["OfferAlert"]
+    counts["RunCounts<br/>passage fini, analyses faites"] --> summary["RunSummaries"]
+    start["should-run<br/>passage créé"] --> follow["FollowUpReminder<br/>et notifications en attente"]
+    gw["AiGateway<br/>AiLimitReached"] --> limit["AiLimitNotice"]
+    alert --> notifier["Notifier<br/>clé unique, plage silencieuse"]
+    summary --> notifier
+    follow --> notifier
+    limit --> notifier
+    notifier --> table[("outgoing_notifications")]
+    notifier --> job["SendNotification<br/>(file default)"]
+    job --> hook["n8n : webhook notify"]
+    hook --> smtp["E-mail (SMTP)"]
+    hook --> tg["Telegram"]
+    hook --> ntfy["ntfy"]
+```
+
+**Moments** (décision 0063)
+
+- **Alerte** : à la fin de `AnalyzeOffer`, la première fois qu'une offre reçoit « Oui », sauf si elle est écartée.
+- **Résumé** : à chaque recalcul des compteurs d'un passage terminé (`RunCounts`), dès qu'il ne reste rien à traiter ni à analyser ; sinon par `notifications:process` 30 minutes après la fin. Seulement s'il y a du nouveau en « Oui », « Peut-être » ou « À compléter » ; une fois par passage (`runs.summarized_at`).
+- **Relances** : quand `should-run` crée un passage hors de la plage silencieuse, une fois par jour, s'il y a des candidatures « Envoyée » dont la date de relance est atteinte.
+- **Limites de l'IA** : `AiGateway` lève l'événement `AiLimitReached` quand un plafond, un budget ou une pause arrête les appels ; une notification par jour, par mois pour le budget.
+- **Plage silencieuse** (21:00 à 07:00 par défaut) : une notification créée pendant la plage est « En attente » ; `should-run` l'envoie quand il crée un passage hors de la plage.
+
+**Envoi** (décision 0062)
+
+- `Notifier` crée la ligne de `outgoing_notifications` sous une clé unique, puis place `SendNotification` dans la file `default`, traitée avant les analyses de la file `ai`. La tâche relit la notification sous un verrou : jamais deux envois.
+- Laravel appelle `POST http://n8n:5678/webhook/notify` avec l'en-tête `X-JobBrew-Secret`, et attend la réponse (90 secondes au plus) :
+
+  ```text
+  {"notification_id": 42, "kind": "offer_alert", "channels": ["email", "ntfy"],
+   "email": {"from": "JobBrew <…>", "to": "…", "subject": "JobBrew · Oui : …", "text": "…", "html": "…"},
+   "ntfy": {"server": "https://ntfy.sh", "body": {"topic": "jobbrew-…", "title": "Oui : …", "message": "…",
+            "tags": ["briefcase"], "priority": 4, "click": "https://candidat.francetravail.fr/…"}}}
+  ```
+
+  Réponse : `{"notification_id": 42, "results": {"email": {"ok": true}, "ntfy": {"ok": false, "error": "…"}}}`.
+- Le workflow « JobBrew — Notifications » essaie chaque canal demandé dans sa propre branche, en continuant sur erreur, puis une dernière branche rassemble les résultats et répond. E-mail : nœud « Send Email », identifiant « SMTP (JobBrew) », texte et HTML, sans la mention ajoutée par n8n. Telegram : nœud Telegram, identifiant « Telegram (JobBrew) », HTML. ntfy : publication JSON à la racine du serveur, sans compte.
+- Statut : « Envoyée » si tous les canaux ont répondu « ok », « Envoyée en partie » si certains ont échoué, « Échec » si aucun. Un canal sans réglage (adresse, chat id, sujet) échoue sans être essayé. n8n injoignable : trois essais en 2 minutes et demie, puis `notifications:process` toutes les 5 minutes pendant 24 heures. Un canal en échec n'est renvoyé qu'à la demande (« Renvoyer »), seul.
+- Textes (`MessageRenderer`) : l'e-mail a tout, avec les liens vers JobBrew ; Telegram (4 096 caractères) et ntfy (4 000 octets) n'ont que les liens d'origine, et une longue liste s'arrête sur « … et N autres ».
+
+**Délai mesuré** (critère d'acceptation : alerte dans les 5 minutes qui suivent le passage). L'analyse d'une offre commence dès que l'offre arrive, pendant le passage. Sur la base réelle, le 11/12/2026, avec Claude Opus 5.5 par l'abonnement, 14 analyses ont duré de 12 à 32 secondes (21 en moyenne). Essai de bout en bout sur une pile jetable : offre reçue à 11:43:08, analysée « Oui » en 15 secondes, alerte remise par n8n à Mailpit 18 secondes après l'arrivée de l'offre ; l'appel au webhook prend 0,1 à 0,2 seconde. Les analyses se font l'une après l'autre : au pire, si n offres complètes arrivent toutes en fin de passage, l'alerte de la dernière part environ n × 21 secondes après la fin. Le délai de 5 minutes tient donc jusqu'à une quinzaine d'offres complètes à analyser d'un coup (le premier passage réel en avait gardé 13 sur tout le passage, qui dure lui-même 5 minutes environ). Il n'est pas tenu au-delà, ni quand Claude répond lentement (jusqu'à 300 secondes par appel), ni quand une limite de l'IA arrête les analyses ; ni la nuit, par choix (plage silencieuse).
+
 ## Sécurité
 
 - Ports liés à `127.0.0.1` uniquement ; MySQL et Redis inaccessibles depuis l'ordinateur.
@@ -326,7 +380,8 @@ flowchart LR
 - Accès Gmail limité à la portée `gmail.modify`, la plus petite qui permette de poser un libellé : le workflow lit les e-mails de « Offres » et pose « Offres/traité », rien d'autre.
 - Le robot France Travail ne lit que des pages ouvertes aux robots par robots.txt, se nomme, et ne se connecte jamais à l'espace personnel.
 - n8n n'envoie aucune donnée d'usage à son éditeur (télémétrie désactivée) ; la CLI Claude Code non plus (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`).
-- À Claude ne partent que le texte des offres, le profil maître sans nom ni coordonnées, et le contenu des e-mails d'alerte d'une plateforme sans analyseur. Les tests ne joignent jamais Claude : jeton et clé vidés par `phpunit.xml`, faux pilotes dans `tests/TestCase.php`.
+- À Claude ne partent que le texte des offres, le profil maître sans nom ni coordonnées, et le contenu des e-mails d'alerte d'une plateforme sans analyseur.
+- Les notifications (intitulé, entreprise, lieu, contrat, salaire, raison du verdict, liens) ne partent que vers les canaux choisis : le serveur SMTP réglé dans n8n (Mailpit, local, par défaut), Telegram, ntfy. Le jeton du robot Telegram et le mot de passe SMTP sont chiffrés dans n8n ; le sujet ntfy, tiré au hasard, sert de mot de passe sur un serveur public. Aucun test ne joint n8n : `phpunit.xml` vide `N8N_WEBHOOK_SECRET` et `tests/TestCase.php` met un faux transport. Les tests ne joignent jamais Claude : jeton et clé vidés par `phpunit.xml`, faux pilotes dans `tests/TestCase.php`.
 - Hors du dépôt Git : `.env`, `storage/app/private/` (profil maître et CV), `backups/`, `DOCS/private/`, `tests/fixtures/emails/private/` (e-mails d'alerte réels).
 
 ## Sauvegardes
@@ -341,7 +396,7 @@ Le conteneur `scheduler` la lance chaque nuit à 3 h, et rattrape à la demi-heu
 
 ## Tests et documentation
 
-- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions, API d'ingestion et des passages, chaque filtre, analyseurs d'alertes, robot France Travail (sur des copies fictives des pages du site), workflows n8n (aucun identifiant, routes existantes), analyse par IA (validation, cache, plafond, budget, repli des e-mails), et les deux pilotes : la CLI simulée (`Process::fake`) et l'API par un faux client HTTP, avec la même analyse par les deux. Les webhooks de n8n sont simulés (`Http::fake`). Quand le profil maître réel est présent, un test vérifie qu'aucun de ses textes privés n'est dans un fichier versionné.
+- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions, API d'ingestion et des passages, chaque filtre, analyseurs d'alertes, robot France Travail (sur des copies fictives des pages du site), workflows n8n (aucun identifiant, routes existantes), analyse par IA (validation, cache, plafond, budget, repli des e-mails), notifications (moments, plage silencieuse, clé unique, réponse par canal, textes de chaque canal, webhook `notify`), et les deux pilotes : la CLI simulée (`Process::fake`) et l'API par un faux client HTTP, avec la même analyse par les deux. Les webhooks de n8n sont simulés (`Http::fake`). Quand le profil maître réel est présent, un test vérifie qu'aucun de ses textes privés n'est dans un fichier versionné.
 - Les analyseurs se testent sur des copies anonymisées d'e-mails réels (`tests/fixtures/emails/`, décision 0036) ; les originaux restent dans un dossier ignoré par Git.
 - Tests navigateur avec le plugin de Pest, qui pilote le Chromium de Playwright : chaque écran et chaque parcours, sans erreur JavaScript.
 - `make docs` régénère le document 03 depuis la base de test (décision 0016), prend les captures d'écran (décision 0017) et produit les 7 PDF (décision 0015).

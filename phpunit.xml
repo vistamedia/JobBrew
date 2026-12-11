@@ -46,6 +46,8 @@
         <env name="CLAUDE_CODE_OAUTH_TOKEN" value="" force="true"/>
         <env name="ANTHROPIC_API_KEY" value="" force="true"/>
         <env name="ANTHROPIC_AUTH_TOKEN" value="" force="true"/>
+        <!-- No test ever reaches n8n: without a secret, Laravel refuses to call its webhooks; tests/TestCase.php puts a fake notification transport in place (decision 0062). -->
+        <env name="N8N_WEBHOOK_SECRET" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -8,6 +8,7 @@ use App\Analysis\AnalysisInvalid;
 use App\Analysis\OfferAnalyzer;
 use App\Enums\AnalysisStatus;
 use App\Models\Offer;
+use App\Notifications\OfferAlert;
 use App\Runs\RunCounts;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +25,7 @@ use Throwable;
  *   scheduled command "ai:process-pending" takes it up again later.
  * - Two invalid answers: "Analyse en échec", at once.
  * - Error of the call: three tries, then "Analyse en échec".
+ * - First "Oui" of the offer: its alert leaves at once (decision 0063).
  *
  * Queued once per offer at a time.
  */
@@ -52,7 +54,7 @@ final class AnalyzeOffer implements ShouldBeUnique, ShouldQueue
         return $this->offerId.($this->force ? '-force' : '');
     }
 
-    public function handle(OfferAnalyzer $analyzer, RunCounts $counts): void
+    public function handle(OfferAnalyzer $analyzer, RunCounts $counts, OfferAlert $alert): void
     {
         $offer = Offer::query()->find($this->offerId);
 
@@ -61,7 +63,10 @@ final class AnalyzeOffer implements ShouldBeUnique, ShouldQueue
         }
 
         try {
-            $analyzer->analyze($offer, $this->force);
+            $offer = $analyzer->analyze($offer, $this->force);
+
+            // The first "Oui" of an offer sends its alert (decision 0063).
+            $alert->send($offer);
         } catch (AiUnavailable $exception) {
             $offer->update(['analysis_error' => $exception->getMessage()]);
 

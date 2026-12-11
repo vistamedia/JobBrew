@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Ai\AiAnswer;
 use App\Ai\AiPricing;
 use App\Ai\AiSettings;
+use App\Ai\AiUnavailable;
 use App\Analysis\AlertEmailExtractor;
 use App\Analysis\AnalysisValidator;
 use App\Analysis\OfferAnalyzer;
@@ -15,6 +16,9 @@ use App\Enums\AiDriver;
 use App\Enums\AiPurpose;
 use App\Enums\AnalysisStatus;
 use App\Enums\ApplicationStatus;
+use App\Enums\NotificationChannel;
+use App\Enums\NotificationKind;
+use App\Enums\NotificationStatus;
 use App\Enums\OfferCompleteness;
 use App\Enums\OfferTextSource;
 use App\Enums\RunStatus;
@@ -34,11 +38,17 @@ use App\Models\Offer;
 use App\Models\OfferPayload;
 use App\Models\OfferSighting;
 use App\Models\OfferText;
+use App\Models\OutgoingNotification;
 use App\Models\ProfileSetting;
 use App\Models\Run;
 use App\Models\SearchQuery;
 use App\Models\SearchResult;
+use App\Models\Setting;
 use App\Models\Source;
+use App\Notifications\AiLimitNotice;
+use App\Notifications\FollowUpReminder;
+use App\Notifications\OfferAlert;
+use App\Notifications\RunSummaries;
 use App\Profile\ProfileImporter;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
@@ -71,14 +81,16 @@ class DemoSeeder extends Seeder
             $importer->importFile((string) config('jobbrew.profile.demo_path'));
             $this->seedOffers($this->seedAlertEmails());
             $this->seedRuns();
+            $this->seedNotifications();
         });
 
         $this->command?->info(sprintf(
-            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d e-mails d\'alerte, %d candidatures, %d passages.',
+            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d e-mails d\'alerte, %d candidatures, %d passages, %d notifications.',
             Offer::query()->count(),
             AlertEmail::query()->count(),
             Application::query()->count(),
             Run::query()->count(),
+            OutgoingNotification::query()->count(),
         ));
     }
 
@@ -141,6 +153,65 @@ class DemoSeeder extends Seeder
         }
     }
 
+    /**
+     * Notification settings of Camille, and the notifications of the last day
+     * (decisions 0061 to 0064), written by the same builders as the real
+     * ones, already "sent": nothing leaves. A fixed ntfy topic, so the
+     * screenshots do not change from one "make docs" to the next.
+     */
+    private function seedNotifications(): void
+    {
+        Setting::put(Setting::NOTIFICATION_CHANNELS, [NotificationChannel::Email->value, NotificationChannel::Ntfy->value]);
+        Setting::put(Setting::NOTIFICATION_EMAIL, 'camille.laurent@example.com');
+        Setting::put(Setting::NTFY_TOPIC, 'jobbrew-demo-camille-7k2m9x4q');
+
+        $run = Run::query()->findOrFail(4);
+        $offer = fn (string $title): Offer => Offer::query()->where('title', $title)->firstOrFail();
+        $alertOffer = $offer('Développeur PHP Laravel (H/F)');
+        $sentOffer = $offer('Chef de projet technique web');
+        $ok = ['email' => ['ok' => true], 'ntfy' => ['ok' => true]];
+
+        $notifications = [
+            [NotificationKind::OfferAlert, 'offer_alert:'.$sentOffer->id, OfferAlert::message($sentOffer), $sentOffer->id, null, $sentOffer->first_seen_at->copy()->setTime(10, 41), $ok],
+            [
+                NotificationKind::AiLimit, 'ai_limit:daily_cap:'.now()->subDay()->format('Y-m-d'),
+                AiLimitNotice::message(AiUnavailable::DAILY_CAP, 'Plafond de 40 appels à Claude par jour atteint : les analyses reprennent demain, ou dès que le plafond est relevé dans « Paramètres ».', 2, now()->subDay()),
+                null, null, now()->subDay()->setTime(19, 52),
+                ['email' => ['ok' => true], 'ntfy' => ['ok' => false, 'error' => 'HTTP 429 Too Many Requests : limite de publications du serveur ntfy atteinte.']],
+            ],
+            [NotificationKind::FollowUps, 'follow_ups:'.now()->format('Y-m-d'), FollowUpReminder::message(Application::query()->with('offer')->where('status', ApplicationStatus::Sent)->get()), null, $run->id, $run->started_at->copy()->addSeconds(2), $ok],
+            [NotificationKind::OfferAlert, 'offer_alert:'.$alertOffer->id, OfferAlert::message($alertOffer), $alertOffer->id, null, $run->started_at->copy()->addMinutes(3), $ok],
+            [
+                NotificationKind::RunSummary, 'run_summary:'.$run->id,
+                app(RunSummaries::class)->message($run, collect([$alertOffer, $offer('Développeur web PHP (H/F)'), $offer('Développeuse / Développeur Joomla')]), 0),
+                null, $run->id, $run->finished_at->copy()->addMinutes(2), $ok,
+            ],
+        ];
+
+        foreach ($notifications as [$kind, $key, $message, $offerId, $runId, $at, $results]) {
+            $failed = array_filter($results, fn (array $result): bool => ! $result['ok']);
+
+            OutgoingNotification::query()->create([
+                'kind' => $kind,
+                'dedupe_key' => $key,
+                'offer_id' => $offerId,
+                'run_id' => $runId,
+                'title' => $message->title,
+                'message' => $message->toArray(),
+                'channels' => array_keys($results),
+                'status' => $failed === [] ? NotificationStatus::Sent : NotificationStatus::Partial,
+                'results' => $results,
+                'attempts' => 1,
+                'error' => $failed === [] ? null : 'ntfy : '.$failed['ntfy']['error'],
+                'sent_at' => $at,
+                'created_at' => $at,
+                'updated_at' => $at,
+            ]);
+        }
+
+        $run->update(['summarized_at' => $run->finished_at->copy()->addMinutes(2)]);
+    }
+
     private function copyDemoCvFiles(): void
     {
         foreach (File::files(database_path('data/demo-cv')) as $file) {
@@ -187,7 +258,7 @@ class DemoSeeder extends Seeder
         $sources = Source::query()->get()->keyBy(fn (Source $source): string => $source->type->value);
         $communes = app(Communes::class);
 
-        foreach ($offers as $data) {
+        foreach ($offers as $index => $data) {
             $source = $sources[$data['source']];
             $publishedAt = now()->subDays($data['published_days_ago'])->setTime(8, 30);
             $firstSeenAt = now()->subDays($data['first_seen_days_ago'] ?? $data['published_days_ago'])->setTime(8, 30);
@@ -195,7 +266,9 @@ class DemoSeeder extends Seeder
             $commune = $communes->locate($data['location']);
             $rawPayload = $source->type === SourceType::FranceTravail ? $this->franceTravailPayload($data, $publishedAt) : null;
 
-            $offer = Offer::query()->create([
+            // Fixed numbers, like the runs: the links of the notifications show them in the screenshots.
+            $offer = Offer::query()->forceCreate([
+                'id' => $index + 1,
                 'source_id' => $source->id,
                 'external_id' => $data['external_id'],
                 'url' => $data['url'],

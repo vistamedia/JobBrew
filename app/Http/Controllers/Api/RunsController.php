@@ -8,6 +8,8 @@ use App\Http\Requests\Api\AbortRunRequest;
 use App\Http\Requests\Api\FinishRunRequest;
 use App\Http\Requests\Api\ShouldRunRequest;
 use App\Models\Run;
+use App\Notifications\FollowUpReminder;
+use App\Notifications\Notifier;
 use App\Runs\RunFinisher;
 use App\Runs\RunStarter;
 use Illuminate\Http\JsonResponse;
@@ -20,9 +22,15 @@ final class RunsController extends Controller
     /**
      * GET /api/schedule/should-run: run or not; when yes, the run is created.
      */
-    public function shouldRun(ShouldRunRequest $request, RunStarter $starter): JsonResponse
+    public function shouldRun(ShouldRunRequest $request, RunStarter $starter, Notifier $notifier, FollowUpReminder $followUps): JsonResponse
     {
         $decision = $starter->start($request->trigger(), $request->executionId(), $request->retryOf());
+
+        // A run outside the quiet hours sends what waited, and the first one of the day the follow-ups (decision 0063).
+        if ($decision->run !== null) {
+            $notifier->releaseHeld();
+            $followUps->remind();
+        }
 
         return response()->json($decision->toArray());
     }

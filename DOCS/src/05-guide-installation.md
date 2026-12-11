@@ -211,3 +211,41 @@ Avec l'API, les conditions commerciales d'Anthropic (section B) l'excluent : « 
 Les deux variables peuvent coexister : JobBrew n'utilise que celle du pilote choisi, et retire la clé d'API de l'environnement de la CLI, qui la préférerait sinon au jeton de l'abonnement.
 
 Dès qu'un pilote est configuré, les offres « À analyser » sont reprises dans le quart d'heure (`ai:process-pending`), y compris celles reçues avant l'étape 5.
+
+## 15. Notifications : e-mail, Telegram ou ntfy
+
+JobBrew prévient Emmanuel de chaque nouvelle offre « Oui », envoie un résumé après les passages qui apportent du nouveau, les relances du jour et l'arrêt des analyses quand une limite de l'IA est atteinte (décisions 0061 à 0063). L'e-mail est le canal par défaut ; Telegram et ntfy ajoutent une notification sur le téléphone.
+
+Les canaux se choisissent dans « Réglages > Paramètres », section « Notifications ». Le bouton **Envoyer un essai** enregistre les réglages et envoie aussitôt un message sur chaque canal coché, puis affiche le résultat de chacun. Les secrets (mot de passe SMTP, jeton du robot Telegram) restent dans les identifiants chiffrés de n8n (`http://127.0.0.1:8461`, menu « Credentials ») ; les adresses, dans « Paramètres ».
+
+**E-mail**
+
+À l'installation, l'identifiant « SMTP (JobBrew) » de n8n pointe sur Mailpit : les e-mails arrivent sur `http://127.0.0.1:8462`, sans quitter l'ordinateur. Pour les recevoir dans sa boîte :
+
+1. Dans n8n, ouvrir l'identifiant **SMTP (JobBrew)** et y mettre le serveur d'envoi (SMTP) de son fournisseur de messagerie, d'un hébergeur ou d'un service d'envoi : hôte, port, utilisateur, mot de passe ; « SSL/TLS » coché pour le port 465, décoché pour le port 587 (STARTTLS). Enregistrer.
+2. Dans « Paramètres », vérifier l'« Adresse e-mail » (vide : celle du compte JobBrew). Les e-mails partent de cette même adresse : la plupart des serveurs exigent qu'elle soit celle du compte SMTP.
+3. Cliquer **Envoyer un essai**.
+
+Le serveur SMTP de Gmail est déconseillé : il demande un « mot de passe d'application », qui ouvre tout le compte, alors que l'accès de JobBrew à Gmail est limité à la lecture et au libellé des e-mails de « Offres » (section 12).
+
+**ntfy**, le plus simple sur le téléphone, sans compte :
+
+1. Installer l'application ntfy (Android ou iOS) et s'abonner (« Subscribe to topic ») au sujet affiché dans « Paramètres » (`jobbrew-` suivi de 20 caractères), sur le serveur `https://ntfy.sh`.
+2. Dans « Paramètres », cocher « ntfy », enregistrer, puis **Envoyer un essai**.
+
+Le sujet, tiré au hasard à l'installation, sert de mot de passe : qui le connaît peut lire les notifications. Ne pas le publier ; le changer au besoin (lettres, chiffres, tirets et soulignés), puis s'abonner au nouveau. Le serveur public ntfy.sh garde les messages quelques heures pour les téléphones éteints. Un serveur ntfy à soi se règle dans « Serveur ntfy », sans contrôle d'accès en V1.
+
+**Telegram**
+
+1. Dans Telegram, écrire à `@BotFather`, envoyer `/newbot` et choisir un nom : BotFather donne le jeton du robot (`123456789:AA…`).
+2. Dans n8n, ouvrir l'identifiant **Telegram (JobBrew)**, coller le jeton dans « Access Token », enregistrer.
+3. Envoyer un premier message à son robot (un robot ne peut pas écrire le premier), puis ouvrir dans le navigateur `https://api.telegram.org/bot<jeton>/getUpdates` : le numéro de la conversation est la valeur de `"chat":{"id":…}`.
+4. Dans « Paramètres », cocher « Telegram », coller ce numéro dans « Conversation Telegram (chat id) », enregistrer, puis **Envoyer un essai**.
+
+**Plage silencieuse**
+
+De 21 h à 7 h par défaut, réglable dans « Paramètres » : ce qui arrive pendant la plage part au premier passage qui la suit. Même heure de début et de fin : aucune plage.
+
+**En cas de problème**
+
+« Veille > Notifications » garde chaque notification, son texte et la réponse de chaque canal. Un canal en échec (serveur SMTP mal réglé, chat id faux, sujet ntfy refusé) se relance par **Renvoyer**, sans renvoyer sur les canaux qui ont réussi. Si n8n est arrêté, JobBrew réessaie toutes les 5 minutes pendant 24 heures. Le message « le workflow « JobBrew — Notifications » n'est pas actif » se corrige par `make up`, qui importe et publie les workflows.

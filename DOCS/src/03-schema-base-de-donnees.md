@@ -20,6 +20,7 @@ La table technique `migrations`, qui enregistre les migrations appliquées, n'es
 | [`offer_sightings`](#table-offer_sightings) | Every time an already known offer is seen again: duplicate from another source, or repost. |
 | [`offer_texts`](#table-offer_texts) | Full texts of an offer, one row per text received; a new text never replaces an older one. |
 | [`offers`](#table-offers) | Job offers, from every source, kept in full and never deleted. |
+| [`outgoing_notifications`](#table-outgoing_notifications) | Notifications sent to Emmanuel through the notify webhook of n8n: new "Oui" offers, run summaries, follow-ups, AI limits, tests; kept with the answer of each channel. |
 | [`profile_revisions`](#table-profile_revisions) | History of the master profile: the previous version of every changed or deleted item. |
 | [`profile_settings`](#table-profile_settings) | Criteria and texts of the master profile, one JSON value per key (places, contracts, salary, filters, pitch, writing rules, forbidden terms...). |
 | [`response_dossiers`](#table-response_dossiers) | Response dossiers: reading of the offer, arguments, weaknesses and recommendation. |
@@ -230,6 +231,23 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    outgoing_notifications {
+        bigint id PK
+        varchar kind
+        varchar dedupe_key UK
+        bigint offer_id FK
+        bigint run_id FK
+        varchar title
+        json message
+        json channels
+        varchar status
+        json results
+        smallint attempts
+        text error
+        timestamp sent_at
+        timestamp created_at
+        timestamp updated_at
+    }
     profile_revisions {
         bigint id PK
         varchar subject_type
@@ -265,6 +283,7 @@ erDiagram
         bigint retry_of_id FK
         timestamp started_at
         timestamp finished_at
+        timestamp summarized_at
         varchar status
         timestamp since
         json counts
@@ -367,6 +386,8 @@ erDiagram
     alert_emails |o--o{ offers : "alert_email_id"
     ai_calls |o--o{ offers : "analysis_ai_call_id"
     sources ||--o{ offers : "source_id"
+    offers |o--o{ outgoing_notifications : "offer_id"
+    runs |o--o{ outgoing_notifications : "run_id"
     ai_calls |o--o{ response_dossiers : "ai_call_id"
     offers ||--o{ response_dossiers : "offer_id"
     cv_versions |o--o{ response_dossiers : "recommended_cv_version_id"
@@ -704,6 +725,34 @@ Job offers, from every source, kept in full and never deleted.
 
 **Clés étrangères** : `alert_email_id` vers `alert_emails.id` (suppression : no action) ; `analysis_ai_call_id` vers `ai_calls.id` (suppression : set null) ; `source_id` vers `sources.id` (suppression : no action).
 
+<a id="table-outgoing_notifications"></a>
+
+### `outgoing_notifications`
+
+Notifications sent to Emmanuel through the notify webhook of n8n: new "Oui" offers, run summaries, follow-ups, AI limits, tests; kept with the answer of each channel.
+
+| Champ | Type | Vide permis | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
+| `kind` | `varchar(16)` | non |  | Kind (App\Enums\NotificationKind): offer_alert, run_summary, follow_ups, ai_limit or test. |
+| `dedupe_key` | `varchar(120)` | non |  | Makes the notification unique: one alert per offer, one summary per run, one follow-up list per day, one AI limit notice per day or month. |
+| `offer_id` | `bigint unsigned` | oui |  | Offer of an alert. |
+| `run_id` | `bigint unsigned` | oui |  | Run of a summary. |
+| `title` | `varchar(255)` | non |  | Title: e-mail subject, ntfy title, first line on Telegram. |
+| `message` | `json` | non |  | Message built by Laravel (App\Notifications\Message): lines, offers, links (JSON); rendered for each channel when sent. |
+| `channels` | `json` | non |  | Channels used for the last sending (email, telegram, ntfy), read in the settings at that time. |
+| `status` | `varchar(16)` | non |  | Delivery state (App\Enums\NotificationStatus): pending, held (quiet hours), sent, partial or failed. |
+| `results` | `json` | oui |  | Answer of n8n for each channel: {"email": {"ok": true}, "ntfy": {"ok": false, "error": "..."}} (JSON). |
+| `attempts` | `smallint unsigned` | non | `0` | Calls to the notify webhook. |
+| `error` | `text` | oui |  | Why n8n could not be reached, or why channels failed. |
+| `sent_at` | `timestamp` | oui |  | Date n8n delivered it on at least one channel. |
+| `created_at` | `timestamp` | oui |  | Creation date. |
+| `updated_at` | `timestamp` | oui |  | Last update date. |
+
+**Index** : unique (`dedupe_key`) ; index (`kind`, `created_at`) ; index (`offer_id`) ; index (`run_id`) ; index (`status`, `created_at`) ; clé primaire (`id`).
+
+**Clés étrangères** : `offer_id` vers `offers.id` (suppression : no action) ; `run_id` vers `runs.id` (suppression : no action).
+
 <a id="table-profile_revisions"></a>
 
 ### `profile_revisions`
@@ -779,6 +828,7 @@ Runs of the robot: each one fetches every source since the last successful run.
 | `retry_of_id` | `bigint unsigned` | oui |  | Failed or partial run that this run retries, from the "Passages" screen. |
 | `started_at` | `timestamp` | non |  | Start date. |
 | `finished_at` | `timestamp` | oui |  | End date; empty while running. |
+| `summarized_at` | `timestamp` | oui |  | Date the run summary was decided: sent if the run brought news in "Oui", "Peut-être" or "À compléter", skipped otherwise (decision 0063). |
 | `status` | `varchar(16)` | non |  | Outcome (App\Enums\RunStatus): running, succeeded, partial or failed. |
 | `since` | `timestamp` | oui |  | Date of the last successful run, used as the start of the search period. |
 | `counts` | `json` | oui |  | Counters per source: received, new, duplicates, filtered (JSON). |
