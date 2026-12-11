@@ -35,9 +35,19 @@ final class RunFormat
     /** Counters of the alert e-mails, in display order. */
     public const array EMAIL_COLUMNS = [
         'received' => 'E-mails reçus',
-        'processed' => 'Lus par un analyseur',
+        'processed' => 'Lus',
         'pending' => 'En file d\'attente',
-        'unknown_format' => 'Format inconnu (repli IA)',
+        'unknown_format' => 'Format inconnu, en attente du repli IA',
+    ];
+
+    /** Verdicts of the new offers of the run (step 5), in display order. */
+    public const array VERDICT_COLUMNS = [
+        'yes' => 'Oui',
+        'maybe' => 'Peut-être',
+        'no' => 'Non',
+        'incomplete' => 'À compléter',
+        'pending' => 'À analyser',
+        'failed' => 'Analyse en échec',
     ];
 
     public static function duration(Run $run): ?string
@@ -53,10 +63,7 @@ final class RunFormat
 
     public static function sourceLabel(string $key): string
     {
-        return SourceType::tryFrom($key)?->getLabel() ?? match ($key) {
-            'gmail_unknown' => 'Alerte d\'une autre plateforme',
-            default => $key,
-        };
+        return SourceType::tryFrom($key)?->getLabel() ?? $key;
     }
 
     /**

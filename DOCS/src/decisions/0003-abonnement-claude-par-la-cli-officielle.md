@@ -2,7 +2,7 @@
 
 - **Date** : 2026-12-10
 - **Étape** : 1 — Socle Docker
-- **Statut** : validée (cahier des charges) ; règles d'Anthropic à revérifier au début de l'étape 5
+- **Statut** : validée (cahier des charges) ; règles d'Anthropic revérifiées le 11/12/2026 (décision 0053)
 
 ## Contexte
 
@@ -35,4 +35,5 @@ Option A, imposée par le cahier des charges.
 - La CLI est installée dès l'étape 1 dans l'image commune (voir décision 0008).
 - Aucun bouton « Se connecter avec Claude », aucun identifiant claude.ai en base.
 - À retenir pour l'étape 5 : en mode `-p`, la CLI utilise `ANTHROPIC_API_KEY` en priorité quand elle est présente. Le pilote `claude_code` devra donc la retirer de l'environnement de la CLI, sinon la clé d'API passerait devant le jeton d'abonnement.
+- Étape 5 : appel de la CLI détaillé dans la décision 0054.
 - Retour en arrière facile : basculer le pilote sur `anthropic_api` dans les paramètres.

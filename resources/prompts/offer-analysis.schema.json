@@ -1,0 +1,51 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["requirements", "criteria", "verdict", "verdict_reason", "score"],
+    "properties": {
+        "requirements": {
+            "type": "array",
+            "description": "Exigences de l'offre, de la plus importante à la moins importante (3 à 12).",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["requirement", "quote", "required_level", "skill", "proofs", "gap", "comment"],
+                "properties": {
+                    "requirement": { "type": "string", "description": "L'exigence, en quelques mots." },
+                    "quote": { "type": "string", "description": "Passage de l'offre qui l'exprime, mot pour mot, ou chaîne vide." },
+                    "required_level": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "expert", "unspecified"] },
+                    "skill": { "type": "string", "description": "Numéro de la ligne de compétence du profil (S1, S2…), ou chaîne vide." },
+                    "proofs": { "type": "array", "items": { "type": "string" }, "description": "Numéros des lignes du profil qui le prouvent." },
+                    "gap": { "type": "string", "enum": ["none", "minor", "major"] },
+                    "comment": { "type": "string", "description": "Une phrase : ce qui couvre l'exigence ou ce qui manque." }
+                }
+            }
+        },
+        "criteria": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["location", "contract", "salary", "remote", "role"],
+            "properties": {
+                "location": { "$ref": "#/definitions/criterion" },
+                "contract": { "$ref": "#/definitions/criterion" },
+                "salary": { "$ref": "#/definitions/criterion" },
+                "remote": { "$ref": "#/definitions/criterion" },
+                "role": { "$ref": "#/definitions/criterion" }
+            }
+        },
+        "verdict": { "type": "string", "enum": ["yes", "maybe", "no"] },
+        "verdict_reason": { "type": "string", "description": "Deux phrases qui expliquent le verdict." },
+        "score": { "type": "integer", "description": "De 0 à 100, pour classer les offres d'un même verdict." }
+    },
+    "definitions": {
+        "criterion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "comment"],
+            "properties": {
+                "status": { "type": "string", "enum": ["ok", "negotiable", "blocking"] },
+                "comment": { "type": "string" }
+            }
+        }
+    }
+}

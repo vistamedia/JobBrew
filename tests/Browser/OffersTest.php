@@ -131,7 +131,7 @@ it('adds a hand-entered offer already known to the existing one', function () {
         ->assertPathIs("/offres/{$offer->id}")
         ->assertNoJavaScriptErrors();
 
-    expect(Offer::count())->toBe(8)
+    expect(Offer::count())->toBe(9)
         ->and($offer->texts()->count())->toBe(2)
         ->and($offer->sightings()->sole()->kind)->toBe(SightingKind::Duplicate);
 });

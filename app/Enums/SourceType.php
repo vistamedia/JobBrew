@@ -15,6 +15,8 @@ enum SourceType: string implements HasLabel
     case GmailLinkedin = 'gmail_linkedin';
     case GmailWttj = 'gmail_wttj';
     case GmailFreework = 'gmail_freework';
+    /** Alert e-mail of a platform without parser, read by the AI fallback (decision 0059). */
+    case GmailOther = 'gmail_other';
     case Manual = 'manual';
 
     public function getLabel(): string
@@ -24,6 +26,7 @@ enum SourceType: string implements HasLabel
             self::GmailLinkedin => 'Alerte LinkedIn',
             self::GmailWttj => 'Alerte Welcome to the Jungle',
             self::GmailFreework => 'Alerte Free-Work',
+            self::GmailOther => 'Autre alerte e-mail',
             self::Manual => 'Saisie manuelle',
         };
     }

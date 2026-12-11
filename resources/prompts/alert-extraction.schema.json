@@ -1,0 +1,25 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["is_job_alert", "offers"],
+    "properties": {
+        "is_job_alert": { "type": "boolean", "description": "true si l'e-mail présente des offres d'emploi." },
+        "offers": {
+            "type": "array",
+            "description": "Offres présentées, dans l'ordre de l'e-mail.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title", "company", "location", "contract", "url", "excerpt"],
+                "properties": {
+                    "title": { "type": "string", "description": "Intitulé, tel qu'écrit." },
+                    "company": { "type": "string", "description": "Entreprise, ou chaîne vide." },
+                    "location": { "type": "string", "description": "Lieu, ou chaîne vide." },
+                    "contract": { "type": "string", "description": "Contrat, ou chaîne vide." },
+                    "url": { "type": "string", "description": "Lien de l'offre, caractère pour caractère, ou chaîne vide." },
+                    "excerpt": { "type": "string", "description": "Autres informations écrites dans l'e-mail, ou chaîne vide." }
+                }
+            }
+        }
+    }
+}

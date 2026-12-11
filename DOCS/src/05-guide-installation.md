@@ -188,6 +188,26 @@ Dans JobBrew, « Veille > Passages » : cliquer **Lancer un passage**. Le journa
 
 Au démarrage de l'ordinateur, si le dernier passage réussi a plus de 2 heures, un passage de rattrapage part tout seul.
 
-## 14. Jeton Claude (étape 5)
+## 14. Claude : jeton de l'abonnement ou clé d'API
 
-Avec un abonnement Claude Pro ou Max, lancer `claude setup-token` sur l'ordinateur, puis copier le jeton affiché dans `.env` (`CLAUDE_CODE_OAUTH_TOKEN`) et lancer `make restart`. Pour toute autre personne qui installe JobBrew, le pilote `anthropic_api`, avec une clé d'API dans `ANTHROPIC_API_KEY`, est conseillé.
+JobBrew analyse les offres avec Claude, par l'un de deux pilotes, choisi dans « Paramètres » (décision 0053). Tant qu'aucun n'est configuré, les offres complètes restent « À analyser » et la liste des offres le signale.
+
+**Pilote « Claude Code (abonnement) »**, celui d'Emmanuel, avec un abonnement Claude Pro, Max ou Ultra :
+
+1. Sur l'ordinateur, dans un terminal où la CLI Claude Code est installée, lancer `claude setup-token`. Le navigateur s'ouvre sur la page de connexion d'Anthropic ; après accord, le terminal affiche un jeton valable un an. JobBrew ne voit jamais le mot de passe claude.ai.
+2. Copier ce jeton dans `.env` : `CLAUDE_CODE_OAUTH_TOKEN=…`.
+3. Lancer `make restart`, puis `make artisan c="ai:check"` : la commande envoie une courte requête, sans donnée personnelle, et affiche la réponse de Claude, le modèle, les jetons et la durée.
+4. Dans les réglages de confidentialité de claude.ai, désactiver « Aidez à améliorer Claude ». Les conditions grand public d'Anthropic (section 4) permettent d'utiliser les contenus pour entraîner les modèles « unless you opt out of training through your account settings » ; or la page `PRIVACY.md` du projet, vers laquelle pointe l'écran de consentement Google, dit que les données envoyées à Claude ne servent pas à l'entraînement. Cette phrase n'est vraie, avec ce pilote, que si l'option est désactivée.
+
+Les appels comptent dans les limites de l'abonnement, partagées avec l'usage habituel de Claude : un plafond, 40 appels par jour par défaut, les protège (« Paramètres »). Si Claude répond que la limite de l'abonnement est atteinte, JobBrew attend 30 minutes avant un nouvel essai. Un jeton expiré ou révoqué donne l'erreur « Le jeton de l'abonnement Claude est absent, expiré ou révoqué » : refaire les étapes 1 à 3.
+
+**Pilote « API Anthropic »**, conseillé à toute autre personne qui installe JobBrew :
+
+1. Créer une clé dans la console Claude (platform.claude.com), puis la copier dans `.env` : `ANTHROPIC_API_KEY=…`. Les offres Max, Ultra et Team donnent des crédits d'API chaque mois (page des tarifs d'Anthropic).
+2. Lancer `make restart`, choisir « API Anthropic » dans « Paramètres », fixer le budget mensuel (20 € par défaut), puis `make artisan c="ai:check"`.
+
+Avec l'API, les conditions commerciales d'Anthropic (section B) l'excluent : « Anthropic may not train models on Customer Content from Services ». Le coût de chaque appel est estimé au prix public du modèle, converti en euros au taux de `AI_USD_TO_EUR` (0,93 par défaut, à ajuster dans `.env`).
+
+Les deux variables peuvent coexister : JobBrew n'utilise que celle du pilote choisi, et retire la clé d'API de l'environnement de la CLI, qui la préférerait sinon au jeton de l'abonnement.
+
+Dès qu'un pilote est configuré, les offres « À analyser » sont reprises dans le quart d'heure (`ai:process-pending`), y compris celles reçues avant l'étape 5.

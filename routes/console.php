@@ -11,3 +11,6 @@ Schedule::command('app:backup')->dailyAt('03:00')->withoutOverlapping();
 
 // Catch-up when the computer was off at night: back up if the newest backup is older than 25 hours.
 Schedule::command('app:backup --if-older-than=25')->hourlyAt(30)->withoutOverlapping();
+
+// AI work left waiting: offers to analyse, alert e-mails of an unknown format (decision 0058).
+Schedule::command('ai:process-pending')->everyFifteenMinutes()->withoutOverlapping();

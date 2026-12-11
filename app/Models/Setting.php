@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An application setting: repost thresholds (step 3), run times and days
- * (step 4), notifications, AI driver, budget... (steps 5 and 6). Defaults are
- * inserted by the migrations.
+ * (step 4), AI driver, model, budget and daily cap (step 5), notifications
+ * (step 6). Defaults are inserted by the migrations.
  */
 #[Fillable(['key', 'value'])]
 class Setting extends Model
@@ -27,6 +27,21 @@ class Setting extends Model
 
     /** Run days, ISO-8601 numbers: 1 = Monday ... 7 = Sunday (decision 0046). */
     public const string RUN_DAYS = 'run_days';
+
+    /** AI driver (App\Enums\AiDriver): claude_code or anthropic_api (decision 0053). */
+    public const string AI_DRIVER = 'ai_driver';
+
+    /** Claude model identifier, among config("jobbrew.ai.models"). */
+    public const string AI_MODEL = 'ai_model';
+
+    /** Effort asked of the model: low, medium, high. */
+    public const string AI_EFFORT = 'ai_effort';
+
+    /** Monthly budget of the anthropic_api driver, in euros (decision 0057). */
+    public const string AI_MONTHLY_BUDGET = 'ai_monthly_budget_eur';
+
+    /** Calls per day at most with the claude_code driver (decision 0057). */
+    public const string AI_DAILY_CAP = 'ai_daily_call_cap';
 
     public static function valueOf(string $key, mixed $default = null): mixed
     {

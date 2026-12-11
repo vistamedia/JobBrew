@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Offers\Schemas;
 
+use App\Enums\AnalysisStatus;
 use App\Enums\OfferCompleteness;
+use App\Enums\Verdict;
 use App\Filament\Resources\AlertEmails\AlertEmailResource;
 use App\Filament\Resources\Offers\OfferFormat;
 use App\Models\Offer;
@@ -14,9 +16,10 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 /**
- * Offer page: verdict, offer details, full text and its versions, sightings,
- * original e-mail or France Travail response. Texts are shown as received,
- * line breaks included; e-mails are never rendered as HTML (decision 0043).
+ * Offer page: verdict, table of gaps of the analysis (decision 0060), offer
+ * details, full text and its versions, sightings, original e-mail or France
+ * Travail response. Texts are shown as received, line breaks included; e-mails
+ * are never rendered as HTML (decision 0043).
  */
 class OfferInfolist
 {
@@ -32,6 +35,7 @@ class OfferInfolist
                     ->schema([
                         TextEntry::make('verdict')
                             ->label('Verdict')
+                            ->state(fn (Offer $record): Verdict|AnalysisStatus|null => OfferFormat::verdictBadge($record))
                             ->badge()
                             ->placeholder('À analyser'),
                         TextEntry::make('score')
@@ -49,12 +53,30 @@ class OfferInfolist
                             ->placeholder('—'),
                         TextEntry::make('verdict_reason')
                             ->label('Raison du verdict')
-                            ->placeholder('En attente de l\'analyse (étape 5).')
+                            ->placeholder(fn (Offer $record): string => match (true) {
+                                $record->analysis_status === AnalysisStatus::Failed => 'L\'analyse a échoué : voir ci-dessous.',
+                                default => 'En attente de l\'analyse par Claude.',
+                            })
+                            ->columnSpanFull(),
+                        TextEntry::make('analysis_error')
+                            ->label(fn (Offer $record): string => $record->analysis_status === AnalysisStatus::Failed ? 'Analyse en échec' : 'Analyse en attente')
+                            ->color(fn (Offer $record): string => $record->analysis_status === AnalysisStatus::Failed ? 'danger' : 'warning')
+                            ->visible(fn (Offer $record): bool => filled($record->analysis_error) && $record->analysis_status !== AnalysisStatus::Done)
                             ->columnSpanFull(),
                         TextEntry::make('archived_at')
                             ->label('Écartée le')
                             ->dateTime('d/m/Y à H:i')
                             ->visible(fn (Offer $record): bool => $record->archived_at !== null),
+                    ]),
+                Section::make('Tableau des écarts')
+                    ->description(fn (Offer $record): string => OfferFormat::analysisSummary($record)
+                        ?? 'Exigences de l\'offre, niveau demandé, niveau du profil maître, preuve et écart.')
+                    ->visible(fn (Offer $record): bool => ($record->analysis['requirements'] ?? []) !== [])
+                    ->collapsible()
+                    ->schema([
+                        ViewEntry::make('analysis')
+                            ->hiddenLabel()
+                            ->view('filament.offer-analysis'),
                     ]),
                 Section::make('Offre')
                     ->columns(4)

@@ -23,7 +23,7 @@ it('lists the alert e-mails with how they were read', function () {
         ->assertSee('Camille : 2 nouvelles offres pour « Joomla »')
         ->assertSee('Lu par l\'analyseur LinkedIn')
         ->assertSee('Lu par l\'analyseur Free-Work')
-        ->assertSee('En attente du repli IA')
+        ->assertSee('Lu par l\'IA (repli)')
         ->assertNoJavaScriptErrors()
         ->assertNoConsoleLogs();
 });

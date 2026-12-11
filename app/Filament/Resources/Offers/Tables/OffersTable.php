@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Offers\Tables;
 
+use App\Enums\AnalysisStatus;
 use App\Enums\ApplicationStatus;
 use App\Enums\Verdict;
 use App\Filament\Resources\Offers\Actions\ArchiveOfferAction;
 use App\Filament\Resources\Offers\Actions\PasteFullTextAction;
+use App\Filament\Resources\Offers\Actions\RerunAnalysisAction;
 use App\Filament\Resources\Offers\OfferFormat;
 use App\Models\Offer;
 use App\Models\Setting;
@@ -59,6 +61,7 @@ class OffersTable
                     ->toggleable(),
                 TextColumn::make('verdict')
                     ->label('Verdict')
+                    ->state(fn (Offer $record): Verdict|AnalysisStatus|null => OfferFormat::verdictBadge($record))
                     ->badge()
                     ->placeholder('À analyser')
                     ->sortable(),
@@ -90,7 +93,11 @@ class OffersTable
                 SelectFilter::make('verdict')
                     ->label('Verdict')
                     ->multiple()
-                    ->options([...collect(Verdict::cases())->mapWithKeys(fn (Verdict $verdict): array => [$verdict->value => $verdict->getLabel()])->all(), 'pending' => 'À analyser'])
+                    ->options([
+                        ...collect(Verdict::cases())->mapWithKeys(fn (Verdict $verdict): array => [$verdict->value => $verdict->getLabel()])->all(),
+                        'pending' => 'À analyser',
+                        'failed' => 'Analyse en échec',
+                    ])
                     ->query(function (Builder $query, array $data): void {
                         $values = $data['values'] ?? [];
 
@@ -99,8 +106,13 @@ class OffersTable
                         }
 
                         $query->where(fn (Builder $query) => $query
-                            ->whereIn('verdict', array_diff($values, ['pending']))
-                            ->when(in_array('pending', $values, true), fn (Builder $query) => $query->orWhereNull('verdict')));
+                            ->whereIn('verdict', array_diff($values, ['pending', 'failed']))
+                            ->when(in_array('pending', $values, true), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                                ->whereNull('verdict')
+                                ->where(fn (Builder $query) => $query->whereNull('analysis_status')->orWhere('analysis_status', '!=', AnalysisStatus::Failed))))
+                            ->when(in_array('failed', $values, true), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                                ->whereNull('verdict')
+                                ->where('analysis_status', AnalysisStatus::Failed))));
                     }),
                 SelectFilter::make('application_status')
                     ->label('Statut de candidature')
@@ -152,6 +164,7 @@ class OffersTable
                 ViewAction::make()->label('Ouvrir')->iconButton(),
                 ActionGroup::make([
                     PasteFullTextAction::make(),
+                    RerunAnalysisAction::make(),
                     ArchiveOfferAction::archive(),
                     ArchiveOfferAction::restore(),
                 ]),

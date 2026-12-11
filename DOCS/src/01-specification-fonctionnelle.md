@@ -71,7 +71,7 @@ Les alertes des sites d'emploi arrivent dans la boîte Gmail d'Emmanuel. Un filt
 - À chaque passage, n8n lit les e-mails du libellé « Offres » qui n'ont pas « Offres/traité », lus ou non, les transmet à l'application, puis leur applique le libellé « Offres/traité » une fois l'e-mail accepté. Un e-mail refusé reste sans ce libellé et sera relu au passage suivant.
 - L'application extrait les offres de chaque alerte (souvent plusieurs par e-mail) : intitulé, entreprise, lieu, lien, extrait. La plateforme se reconnaît au domaine de l'expéditeur. Un e-mail sans offre, comme une newsletter, est marqué traité avec zéro offre, même s'il cite des offres sans rapport avec une alerte.
 - LinkedIn donne l'intitulé, l'entreprise et le lieu ; Free-Work donne l'intitulé, les contrats, le salaire et le lieu, mais pas l'entreprise.
-- Un e-mail d'une plateforme encore inconnue (Welcome to the Jungle) est gardé tel quel ; le repli IA le lira à l'étape 5.
+- Un e-mail d'une plateforme sans analyseur (Welcome to the Jungle, ou un autre site) passe par le repli IA : Claude liste les offres qu'il présente, et chacune n'est gardée que si son intitulé est écrit dans l'e-mail et son lien, s'il en a un, y figure tel quel (décision 0059). Les offres de Welcome to the Jungle ont leur source ; celles d'un autre site, la source « Autres alertes e-mail ».
 - Une alerte ne contient qu'un extrait : l'offre reçoit le verdict provisoire « À compléter ». L'analyse complète se lance dès que le texte intégral est connu, soit retrouvé sur France Travail, soit collé par Emmanuel.
 - Le système n'ouvre jamais les liens des alertes ; il les garde tels quels pour Emmanuel.
 
@@ -171,6 +171,17 @@ Précisions :
 
 L'analyse produit aussi un score de 0 à 100 pour trier les offres d'un même verdict. Les offres « Oui » et « Peut-être » entrent dans le suivi avec le statut « À valider ».
 
+### Analyse par IA
+
+Claude analyse chaque offre complète qui franchit les filtres, à partir du profil maître lu en base au moment de l'appel (décisions 0053 à 0058).
+
+- **Pilotes.** Au choix dans « Paramètres » : « Claude Code (abonnement) », la CLI officielle avec le jeton de l'abonnement d'Emmanuel, ou « API Anthropic », une clé d'API facturée à l'usage. Modèle par défaut : Claude Opus 5.5, effort moyen.
+- **Données envoyées.** Le texte de l'offre et le profil maître : disponibilité, langues, compétences et niveaux, compétences non revendiquées, expériences et réalisations, formation, critères de recherche, règles de verdict, règles « Ce qui ne doit jamais être écrit ». Jamais le nom, le téléphone, l'adresse, l'e-mail ni les termes interdits.
+- **Tableau des écarts.** Pour chaque exigence de l'offre : le niveau demandé, le niveau du profil maître, les preuves (chacune est une ligne citée du profil) et l'écart : aucun, petit écart, écart net. Le niveau du profil vient toujours de la base : il n'est jamais surestimé. Puis les critères : lieu, contrat, salaire, télétravail, poste et technologies, chacun conforme, à négocier ou rédhibitoire.
+- **Contrôles.** La réponse doit suivre son schéma JSON et les règles du verdict ci-dessus ; un écart n'est jamais plus petit que la différence des niveaux ; chaque preuve citée existe. Une réponse invalide a droit à une seconde demande, qui lui dit ce qui n'allait pas ; une seconde réponse invalide, ou trois erreurs d'appel, donnent le statut « Analyse en échec ».
+- **Une seule analyse par offre.** Une requête déjà répondue n'est pas renvoyée ; une offre déjà analysée ne l'est pas de nouveau quand un autre texte arrive. « Relancer l'analyse » en demande une nouvelle.
+- **Coûts.** Chaque appel est gardé dans le journal `ai_calls`, avec sa réponse, ses jetons, son coût estimé et sa durée. Avec l'abonnement, un plafond d'appels par jour (40 par défaut) ; avec l'API, un budget mensuel (20 € par défaut). Une limite atteinte arrête les appels : les offres restent « À analyser », la liste des offres et « Paramètres » en donnent la raison, et l'analyse reprend seule dès que la limite est levée. La notification par e-mail viendra avec l'étape 6.
+
 ## Écrans
 
 Filament est le poste de travail d'Emmanuel, en français, avec un seul compte.
@@ -180,11 +191,11 @@ Filament est le poste de travail d'Emmanuel, en français, avec un seul compte.
 | Connexion | Adresse e-mail et mot de passe ; ni inscription ni « mot de passe oublié » | Se connecter |
 | Tableau de bord | Dernier passage (heure, statut, nouvelles offres) et prochain horaire ; à venir : nouvelles offres depuis la veille par verdict, candidatures par statut, relances dues | Lancer un passage |
 | Offres | Liste triée par date puis score ; filtres verdict, statut, source, période, offres recyclées, écartées | Ouvrir l'offre, saisir une offre, coller l'offre complète, relancer l'analyse, écarter, restaurer |
-| Fiche offre | Texte intégral et ses versions, e-mail ou réponse API d'origine, tableau exigence / niveau demandé / niveau d'Emmanuel / preuve / écart, raison du verdict, sources où l'offre apparaît. Onglet « Dossier de réponse » | Coller l'offre complète, préparer le dossier, régénérer une version avec une consigne, choisir, modifier, copier une version, télécharger le CV recommandé, valider, marquer envoyée |
+| Fiche offre | Verdict et raison, tableau exigence / niveau demandé / niveau d'Emmanuel / preuve / écart, critères, texte intégral et ses versions, e-mail ou réponse API d'origine, sources où l'offre apparaît. Onglet « Dossier de réponse » | Coller l'offre complète, relancer l'analyse, préparer le dossier, régénérer une version avec une consigne, choisir, modifier, copier une version, télécharger le CV recommandé, valider, marquer envoyée |
 | E-mails d'alerte | E-mails reçus, comment chacun a été lu, offres extraites, texte, code HTML et en-têtes (jamais rendus) | Ouvrir |
 | Candidatures | Suivi par statut, en liste et en tableau Kanban ; dates d'envoi et de relance ; notes | Changer de statut, exporter les démarches en CSV |
 | Profil maître | Compétences et niveaux, expériences, critères, filtres, termes interdits, versions du CV ; historique des modifications | Modifier ; chaque modification garde la version précédente, qui peut être comparée et restaurée |
-| Passages | Journal des passages, compteurs par source, robot France Travail, e-mails, erreurs, offres vues par le robot avec la raison de leur lecture | Lancer un passage, relancer un passage en échec ou partiel |
+| Passages | Journal des passages, compteurs par source, verdicts des nouvelles offres, robot France Travail, e-mails, erreurs, offres vues par le robot avec la raison de leur lecture | Lancer un passage, relancer un passage en échec ou partiel |
 | Recherches France Travail | Lieu, rayon, domaine, contrats, mots-clés et mots larges de chaque recherche | Créer, modifier, désactiver |
 | Paramètres | Horaires et jours de passage, canal de notification, plage silencieuse, pilote et modèle d'IA, budget mensuel, plafond d'appels par jour, seuils d'offre recyclée, consommation du mois | Modifier |
 
@@ -220,17 +231,18 @@ Après chaque génération, l'application cherche les termes interdits du profil
 | 2. Données et profil maître | Modèle de données, profil maître dans Filament avec son historique, données de démonstration | Livrée |
 | 3. Ingestion | API d'ingestion, conservation intégrale, normalisation, dédoublonnage, filtres, analyseurs d'alertes, écrans des offres | Livrée |
 | 4. Workflows n8n | Passages planifiés et manuels, robot France Travail, Gmail, rattrapage, journal des passages | Livrée |
-| 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, verdicts, scores, budget | À venir |
+| 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, analyse et tableau des écarts, verdicts, scores, journal, budget et plafond, repli IA des e-mails | Livrée |
 | 6. Notifications | Alertes, résumés, relances, plage silencieuse | À venir |
 | 7. Dossier de réponse et suivi | Dossiers, versions de lettre, candidatures, export CSV | À venir |
 | 8. Vitrine | README, captures, intégration continue | À venir |
 
-À l'étape 4, sont en service :
+À l'étape 5, sont en service :
 
 - la connexion, et un tableau de bord avec le dernier passage ;
 - les écrans du profil maître et leur historique ;
-- les passages : planifiés cinq fois par jour, manuels, de rattrapage ; le robot du site de France Travail ; la lecture des alertes Gmail ; le journal des passages ;
-- la conservation intégrale, la normalisation, le dédoublonnage, les republications, les six filtres rédhibitoires, les analyseurs LinkedIn et Free-Work ;
-- les écrans « Offres » (liste, fiche, saisie, collage du texte complet), « E-mails d'alerte », « Passages », « Recherches France Travail » et « Paramètres ».
+- les passages : planifiés cinq fois par jour, manuels, de rattrapage ; le robot du site de France Travail ; la lecture des alertes Gmail ; le journal des passages, avec les verdicts des nouvelles offres ;
+- la conservation intégrale, la normalisation, le dédoublonnage, les republications, les six filtres rédhibitoires, les analyseurs LinkedIn et Free-Work, et le repli IA pour les autres plateformes ;
+- l'analyse par Claude des offres complètes, par l'abonnement ou par l'API : tableau des écarts, verdict, raison, score, entrée dans le suivi « À valider » des offres « Oui » et « Peut-être » ; le journal des appels, le plafond par jour et le budget par mois ;
+- les écrans « Offres » (liste, fiche avec le tableau des écarts, saisie, collage du texte complet, relance de l'analyse), « E-mails d'alerte », « Passages », « Recherches France Travail » et « Paramètres » (dont l'IA et la consommation du mois).
 
-Les offres complètes qui franchissent les filtres attendent l'analyse de l'étape 5 (« À analyser »). La lecture de Gmail attend qu'Emmanuel connecte son compte Google dans n8n (guide d'installation).
+Le pilote « Claude Code » attend le jeton qu'Emmanuel génère avec `claude setup-token` (guide d'installation) : d'ici là, les offres complètes restent « À analyser », et l'écran des offres le signale.

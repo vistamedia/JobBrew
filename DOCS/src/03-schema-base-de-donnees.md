@@ -39,14 +39,26 @@ erDiagram
     ai_calls {
         bigint id PK
         varchar purpose
+        varchar status
+        tinyint attempt
         bigint offer_id FK
+        bigint alert_email_id FK
         varchar driver
         varchar model
+        varchar prompt_version
+        varchar effort
+        char input_hash
         int input_tokens
         int output_tokens
+        int cache_read_tokens
+        int cache_write_tokens
+        decimal cost_usd
         decimal cost_eur
         int duration_ms
+        longtext response
+        text error
         timestamp created_at
+        timestamp finished_at
     }
     alert_emails {
         bigint id PK
@@ -209,6 +221,10 @@ erDiagram
         varchar filtered_by
         tinyint score
         json analysis
+        varchar analysis_status
+        text analysis_error
+        bigint analysis_ai_call_id FK
+        timestamp analyzed_at
         varchar ai_prompt_version
         timestamp archived_at
         timestamp created_at
@@ -334,6 +350,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    alert_emails |o--o{ ai_calls : "alert_email_id"
     offers |o--o{ ai_calls : "offer_id"
     runs |o--o{ alert_emails : "run_id"
     cv_versions |o--o{ applications : "cv_version_id"
@@ -348,6 +365,7 @@ erDiagram
     sources ||--o{ offer_sightings : "source_id"
     offers ||--o{ offer_texts : "offer_id"
     alert_emails |o--o{ offers : "alert_email_id"
+    ai_calls |o--o{ offers : "analysis_ai_call_id"
     sources ||--o{ offers : "source_id"
     ai_calls |o--o{ response_dossiers : "ai_call_id"
     offers ||--o{ response_dossiers : "offer_id"
@@ -369,19 +387,31 @@ Log of every AI call, with its tokens, estimated cost and duration.
 | Champ | Type | Vide permis | Défaut | Description |
 | --- | --- | --- | --- | --- |
 | `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
-| `purpose` | `varchar(32)` | non |  | Task: offer analysis, response dossier, letter regeneration. |
+| `purpose` | `varchar(32)` | non |  | Task (App\Enums\AiPurpose): offer_analysis, alert_extraction; response dossiers at step 7. |
+| `status` | `varchar(16)` | non | `succeeded` | Outcome (App\Enums\AiCallStatus): running, succeeded, invalid (answer outside the schema or the rules) or failed (error, refusal, timeout). |
+| `attempt` | `tinyint unsigned` | non | `1` | Attempt number for the same task: 2 after an invalid answer. |
 | `offer_id` | `bigint unsigned` | oui |  | Offer concerned, if any. |
+| `alert_email_id` | `bigint unsigned` | oui |  | Alert e-mail read by the AI fallback, if any. |
 | `driver` | `varchar(32)` | non |  | Driver used (App\Enums\AiDriver): claude_code or anthropic_api. |
 | `model` | `varchar(64)` | non |  | Model identifier. |
+| `prompt_version` | `varchar(32)` | oui |  | Version of the prompt sent (resources/prompts). |
+| `effort` | `varchar(16)` | oui |  | Effort level asked of the model (low, medium, high...). |
+| `input_hash` | `char(64)` | oui |  | SHA-256 of the whole request (driver excluded): a request already answered is not sent again. |
 | `input_tokens` | `int unsigned` | oui |  | Input tokens. |
 | `output_tokens` | `int unsigned` | oui |  | Output tokens. |
+| `cache_read_tokens` | `int unsigned` | oui |  | Input tokens read from the prompt cache. |
+| `cache_write_tokens` | `int unsigned` | oui |  | Input tokens written to the prompt cache. |
+| `cost_usd` | `decimal(10,4)` | oui |  | Estimated cost in US dollars, at the public price of the model. |
 | `cost_eur` | `decimal(10,4)` | oui |  | Estimated cost in euros. |
 | `duration_ms` | `int unsigned` | oui |  | Duration of the call in milliseconds. |
+| `response` | `longtext` | oui |  | Answer of the model, as received, never truncated (JSON text). |
+| `error` | `text` | oui |  | Error, refusal or validation messages, if any. |
 | `created_at` | `timestamp` | non | `CURRENT_TIMESTAMP` | Date of the call. |
+| `finished_at` | `timestamp` | oui |  | End of the call; empty while running. |
 
-**Index** : index (`offer_id`) ; clé primaire (`id`).
+**Index** : index (`alert_email_id`) ; index (`driver`, `created_at`) ; index (`offer_id`) ; index (`purpose`, `input_hash`) ; clé primaire (`id`).
 
-**Clés étrangères** : `offer_id` vers `offers.id` (suppression : no action).
+**Clés étrangères** : `alert_email_id` vers `alert_emails.id` (suppression : no action) ; `offer_id` vers `offers.id` (suppression : no action).
 
 <a id="table-alert_emails"></a>
 
@@ -401,7 +431,7 @@ Job alert e-mails read in the Gmail label "Offres", kept in full.
 | `body_html` | `longtext` | oui |  | HTML body, untouched. |
 | `body_text` | `longtext` | oui |  | Plain text body, untouched. |
 | `parsed_at` | `timestamp` | oui |  | Date the offers were extracted from the e-mail; empty until then. |
-| `parser` | `varchar(32)` | oui |  | Parser that read it (linkedin, freework); empty while the format is unknown and waits for the AI fallback (step 5). |
+| `parser` | `varchar(32)` | oui |  | Parser that read it: linkedin, freework, or ai (AI fallback for an unknown format, decision 0059); empty while waiting. |
 | `offers_found` | `int unsigned` | oui |  | Number of offers extracted; 0 for an e-mail without offers (newsletter). |
 | `outcomes` | `json` | oui |  | Number of offers of the e-mail per processing outcome: created, filtered, duplicate, repost, seen_again (JSON). |
 | `error` | `text` | oui |  | Last processing error, if any. |
@@ -661,14 +691,18 @@ Job offers, from every source, kept in full and never deleted.
 | `filtered_by` | `varchar(32)` | oui |  | Key of the exclusion filter behind a "no" verdict (profile setting exclusion_filters); empty otherwise. |
 | `score` | `tinyint unsigned` | oui |  | Score from 0 to 100, to sort offers of the same verdict. |
 | `analysis` | `json` | oui |  | AI analysis: requirements, levels, proofs, gaps, criteria (JSON). |
+| `analysis_status` | `varchar(16)` | oui |  | AI analysis state (App\Enums\AnalysisStatus): pending, done or failed; empty when no analysis is due (filtered offer, excerpt). |
+| `analysis_error` | `text` | oui |  | Why the last analysis failed, shown on the offer page. |
+| `analysis_ai_call_id` | `bigint unsigned` | oui |  | AI call whose answer gave the current analysis. |
+| `analyzed_at` | `timestamp` | oui |  | Date of the current analysis. |
 | `ai_prompt_version` | `varchar(32)` | oui |  | Version of the prompt that produced the analysis. |
 | `archived_at` | `timestamp` | oui |  | Date the offer was discarded; archived offers are kept. |
 | `created_at` | `timestamp` | oui |  | Creation date. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |
 
-**Index** : index (`alert_email_id`) ; index (`canonical_url`) ; index (`fingerprint`) ; index (`source_id`, `external_id`) ; index (`verdict`, `published_at`) ; clé primaire (`id`).
+**Index** : index (`alert_email_id`) ; index (`analysis_ai_call_id`) ; index (`analysis_status`) ; index (`canonical_url`) ; index (`fingerprint`) ; index (`source_id`, `external_id`) ; index (`verdict`, `published_at`) ; clé primaire (`id`).
 
-**Clés étrangères** : `alert_email_id` vers `alert_emails.id` (suppression : no action) ; `source_id` vers `sources.id` (suppression : no action).
+**Clés étrangères** : `alert_email_id` vers `alert_emails.id` (suppression : no action) ; `analysis_ai_call_id` vers `ai_calls.id` (suppression : set null) ; `source_id` vers `sources.id` (suppression : no action).
 
 <a id="table-profile_revisions"></a>
 
@@ -881,7 +915,7 @@ Origins of the offers: France Travail API, e-mail alerts per platform, manual en
 | --- | --- | --- | --- | --- |
 | `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
 | `name` | `varchar(255)` | non |  | Name shown in Filament. |
-| `type` | `varchar(32)` | non |  | Source type (App\Enums\SourceType): france_travail, gmail_linkedin, gmail_wttj, gmail_freework, manual. |
+| `type` | `varchar(32)` | non |  | Source type (App\Enums\SourceType): france_travail, gmail_linkedin, gmail_wttj, gmail_freework, gmail_other, manual. |
 | `active` | `tinyint(1)` | non | `1` | Inactive sources are skipped by the runs. |
 | `created_at` | `timestamp` | oui |  | Creation date. |
 | `updated_at` | `timestamp` | oui |  | Last update date. |

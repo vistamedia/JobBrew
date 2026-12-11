@@ -38,14 +38,14 @@
         "sender": "Alertes Emploi Démo <alertes@emploi-demo.example>",
         "subject": "Nouvelle offre : développeuse PHP à Villeurbanne",
         "received_days_ago": 0,
-        "parser": null,
-        "offers_found": null,
+        "parser": "ai",
+        "offers_found": 1,
         "headers": {
             "from": "Alertes Emploi Démo <alertes@emploi-demo.example>",
             "to": "camille.laurent@example.com",
             "subject": "Nouvelle offre : développeuse PHP à Villeurbanne"
         },
-        "text": "Une nouvelle offre correspond à votre recherche « PHP » :\n\nDéveloppeuse PHP — Atelier Brume — Villeurbanne\nCDI, 45 à 50 k€, deux jours de télétravail.\nVoir l'offre : https://alertes.example.com/emploi-demo/brume-php\n\n(Plateforme fictive de démonstration : son format est inconnu de JobBrew, l'e-mail attend le repli IA.)\n",
+        "text": "Une nouvelle offre correspond à votre recherche « PHP » :\n\nDéveloppeuse PHP — Maison Pivoine — Villeurbanne\nCDI, 45 à 50 k€, deux jours de télétravail.\nVoir l'offre : https://alertes.example.com/emploi-demo/pivoine-php\n\n(Plateforme fictive de démonstration : JobBrew n'a pas d'analyseur pour son format, l'e-mail est lu par le repli IA.)\n",
         "html": null
     }
 ]

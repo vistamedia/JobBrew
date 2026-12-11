@@ -17,7 +17,13 @@ Il ne lit pas les autres e-mails du compte. Il n'envoie aucun e-mail, ne crée a
 
 Les e-mails lus sont conservés en entier, avec les offres qu'ils contiennent, dans une base de données sur l'ordinateur de l'auteur, dans des conteneurs Docker (application Laravel et serveur n8n). Aucun serveur externe ne les héberge.
 
-Pour analyser une offre et préparer une réponse, JobBrew envoie le texte de l'offre, y compris quand il vient d'un e-mail d'alerte, à Claude, le service d'intelligence artificielle d'Anthropic, uniquement pour ce traitement. Ces données ne servent pas à entraîner des modèles d'intelligence artificielle.
+Pour analyser une offre et préparer une réponse, JobBrew envoie à Claude, le service d'intelligence artificielle d'Anthropic :
+
+- le texte de l'offre, y compris quand il vient d'un e-mail d'alerte ;
+- le profil professionnel de son auteur (compétences, expériences, critères de recherche), sans nom, numéro de téléphone ni adresse ;
+- quand un e-mail d'alerte vient d'un site dont JobBrew ne connaît pas le format, l'expéditeur, l'objet, la date et le contenu de cet e-mail, pour en extraire les offres.
+
+Ces envois servent uniquement à ces traitements. Ces données ne servent pas à entraîner des modèles d'intelligence artificielle.
 
 ## Partage
 

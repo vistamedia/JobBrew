@@ -15,13 +15,108 @@
         "completeness": "full",
         "text": "Verdanix édite un logiciel de gestion pour les cabinets de kinésithérapie. Au sein d'une équipe de quatre développeurs, vous ferez évoluer notre application Laravel et son back-office Filament.\n\nMissions :\n- développer de nouvelles fonctionnalités, de la base de données à l'interface ;\n- écrire les tests automatisés (Pest) ;\n- participer aux revues de code et aux démonstrations auprès de nos clients.\n\nProfil : cinq ans d'expérience au moins sur PHP et Laravel, bonne maîtrise de MySQL. Une première expérience de Filament est un plus.\n\nCDI, 45 à 52 k€ selon expérience, deux jours de télétravail par semaine, locaux à la Part-Dieu.",
         "verdict": "yes",
-        "verdict_reason": "Toutes les exigences sont couvertes au niveau demandé (PHP, Laravel, MySQL, Filament, Pest). Lieu, contrat et salaire respectent les critères.",
+        "verdict_reason": "Toutes les exigences sont couvertes au niveau demandé (PHP, Laravel, MySQL, Filament, Pest). Lieu, contrat, salaire et télétravail respectent les critères.",
         "score": 88,
         "published_days_ago": 0,
         "duplicates": [
-            { "source": "gmail_linkedin", "external_id": "demo-li-41", "url": "https://alertes.example.com/linkedin/demo-li-41", "days_ago": 0 }
+            {
+                "source": "gmail_linkedin",
+                "external_id": "demo-li-41",
+                "url": "https://alertes.example.com/linkedin/demo-li-41",
+                "days_ago": 0
+            }
         ],
-        "application": { "status": "to_validate" }
+        "application": {
+            "status": "to_validate"
+        },
+        "analysis": {
+            "requirements": [
+                {
+                    "requirement": "PHP et Laravel",
+                    "quote": "cinq ans d'expérience au moins sur PHP et Laravel",
+                    "required_level": "advanced",
+                    "skill": "S2",
+                    "proofs": [
+                        "S1",
+                        "S2",
+                        "E1.1"
+                    ],
+                    "gap": "none",
+                    "comment": "Douze ans de PHP, Laravel en production depuis 2016."
+                },
+                {
+                    "requirement": "MySQL",
+                    "quote": "bonne maîtrise de MySQL",
+                    "required_level": "advanced",
+                    "skill": "S3",
+                    "proofs": [
+                        "S3",
+                        "E1.2"
+                    ],
+                    "gap": "none",
+                    "comment": "Niveau avancé, avec une optimisation de requêtes chiffrée."
+                },
+                {
+                    "requirement": "Filament",
+                    "quote": "Une première expérience de Filament est un plus",
+                    "required_level": "beginner",
+                    "skill": "S4",
+                    "proofs": [
+                        "S4"
+                    ],
+                    "gap": "none",
+                    "comment": "Trois back-offices Filament livrés : au-delà du « plus » demandé."
+                },
+                {
+                    "requirement": "Tests automatisés avec Pest",
+                    "quote": "écrire les tests automatisés (Pest)",
+                    "required_level": "unspecified",
+                    "skill": "S5",
+                    "proofs": [
+                        "S5",
+                        "E1.3"
+                    ],
+                    "gap": "none",
+                    "comment": "Tests systématiques, 85 % de couverture."
+                },
+                {
+                    "requirement": "Démonstrations auprès des clients",
+                    "quote": "participer aux revues de code et aux démonstrations auprès de nos clients",
+                    "required_level": "unspecified",
+                    "skill": "",
+                    "proofs": [
+                        "E2.2"
+                    ],
+                    "gap": "none",
+                    "comment": "Ateliers avec les utilisateurs dans l'expérience en agence."
+                }
+            ],
+            "criteria": {
+                "location": {
+                    "status": "ok",
+                    "comment": "Lyon 3e, dans le rayon de 20 km autour de Lyon."
+                },
+                "contract": {
+                    "status": "ok",
+                    "comment": "CDI, contrat préféré."
+                },
+                "salary": {
+                    "status": "ok",
+                    "comment": "45 à 52 k€ : exactement la cible."
+                },
+                "remote": {
+                    "status": "ok",
+                    "comment": "Deux jours de télétravail par semaine."
+                },
+                "role": {
+                    "status": "ok",
+                    "comment": "Développement Laravel : premier poste visé."
+                }
+            },
+            "verdict": "yes",
+            "verdict_reason": "Toutes les exigences sont couvertes au niveau demandé (PHP, Laravel, MySQL, Filament, Pest). Lieu, contrat, salaire et télétravail respectent les critères.",
+            "score": 88
+        }
     },
     {
         "source": "france_travail",
@@ -38,9 +133,106 @@
         "completeness": "full",
         "text": "Taranis Data collecte et met en forme des données énergétiques pour les collectivités. Nous recherchons un lead développeur pour encadrer une équipe de six développeurs PHP.\n\nVos responsabilités :\n- piloter l'architecture de notre plateforme Laravel ;\n- animer l'équipe : planification, revues de code, recrutements ;\n- garantir la qualité et la sécurité des livraisons.\n\nExpérience confirmée du management d'équipe exigée. Environnement : PHP 8, Laravel, PostgreSQL, Vue.js.",
         "verdict": "maybe",
-        "verdict_reason": "Les exigences techniques sont couvertes, mais l'encadrement de six personnes dépasse ce que revendique le profil. Le salaire est au-dessus de la cible.",
+        "verdict_reason": "Les exigences techniques sont couvertes, mais l'encadrement de six personnes dépasse ce que revendique le profil. PostgreSQL et Vue.js restent à consolider.",
         "score": 61,
-        "published_days_ago": 1
+        "published_days_ago": 1,
+        "analysis": {
+            "requirements": [
+                {
+                    "requirement": "Management d'une équipe de six développeurs",
+                    "quote": "Expérience confirmée du management d'équipe exigée.",
+                    "required_level": "advanced",
+                    "skill": "",
+                    "proofs": [],
+                    "gap": "major",
+                    "comment": "Le profil ne revendique pas l'encadrement de plus de trois personnes."
+                },
+                {
+                    "requirement": "Architecture d'une plateforme Laravel",
+                    "quote": "piloter l'architecture de notre plateforme Laravel",
+                    "required_level": "advanced",
+                    "skill": "S2",
+                    "proofs": [
+                        "S2",
+                        "E1.1"
+                    ],
+                    "gap": "none",
+                    "comment": "Six applications Laravel en production, dont une conçue de bout en bout."
+                },
+                {
+                    "requirement": "PHP 8",
+                    "quote": "Environnement : PHP 8, Laravel, PostgreSQL, Vue.js.",
+                    "required_level": "unspecified",
+                    "skill": "S1",
+                    "proofs": [
+                        "S1",
+                        "E2.3"
+                    ],
+                    "gap": "none",
+                    "comment": "PHP jusqu'à la version 8.5."
+                },
+                {
+                    "requirement": "PostgreSQL",
+                    "quote": "",
+                    "required_level": "unspecified",
+                    "skill": "",
+                    "proofs": [
+                        "S3"
+                    ],
+                    "gap": "minor",
+                    "comment": "MySQL avancé, base voisine ; PostgreSQL absent du profil."
+                },
+                {
+                    "requirement": "Vue.js",
+                    "quote": "",
+                    "required_level": "unspecified",
+                    "skill": "S11",
+                    "proofs": [
+                        "S11"
+                    ],
+                    "gap": "minor",
+                    "comment": "Vue.js au niveau débutant."
+                },
+                {
+                    "requirement": "Revues de code et qualité des livraisons",
+                    "quote": "garantir la qualité et la sécurité des livraisons",
+                    "required_level": "unspecified",
+                    "skill": "S7",
+                    "proofs": [
+                        "S5",
+                        "S7",
+                        "E1.3"
+                    ],
+                    "gap": "none",
+                    "comment": "Tests, intégration continue et revues de code au quotidien."
+                }
+            ],
+            "criteria": {
+                "location": {
+                    "status": "ok",
+                    "comment": "Villeurbanne, dans le rayon de Lyon."
+                },
+                "contract": {
+                    "status": "ok",
+                    "comment": "CDI."
+                },
+                "salary": {
+                    "status": "ok",
+                    "comment": "55 à 62 k€, au-dessus de la cible."
+                },
+                "remote": {
+                    "status": "ok",
+                    "comment": "Un jour de télétravail ; le lieu ne l'exige pas."
+                },
+                "role": {
+                    "status": "negotiable",
+                    "comment": "Poste d'encadrement : au-delà des postes visés."
+                }
+            },
+            "verdict": "maybe",
+            "verdict_reason": "Les exigences techniques sont couvertes, mais l'encadrement de six personnes dépasse ce que revendique le profil. PostgreSQL et Vue.js restent à consolider.",
+            "score": 61
+        }
     },
     {
         "source": "gmail_linkedin",
@@ -131,10 +323,88 @@
         "completeness": "full",
         "text": "Glycine Conseil accompagne des PME dans leur transformation numérique. Vous ferez le lien entre nos clients et nos développeurs : recueil des besoins, rédaction des spécifications, suivi des développements PHP et recette.\n\nUne expérience de développeur PHP est indispensable pour dialoguer avec l'équipe. Poste en CDI à Lyon, télétravail partiel.",
         "verdict": "yes",
-        "verdict_reason": "Le poste valorise l'expérience de développeuse PHP et la relation client du profil. Critères respectés.",
+        "verdict_reason": "Le poste valorise l'expérience de développeuse PHP et la relation client du profil, avec un petit écart sur la recette. Lieu, contrat et salaire respectent les critères.",
         "score": 79,
         "published_days_ago": 14,
-        "application": { "status": "sent", "sent_days_ago": 12, "notes": "Envoyée par le formulaire du site, avec le CV PME." }
+        "application": {
+            "status": "sent",
+            "sent_days_ago": 12,
+            "notes": "Envoyée par le formulaire du site, avec le CV PME."
+        },
+        "analysis": {
+            "requirements": [
+                {
+                    "requirement": "Expérience de développeur PHP",
+                    "quote": "Une expérience de développeur PHP est indispensable pour dialoguer avec l'équipe.",
+                    "required_level": "unspecified",
+                    "skill": "S1",
+                    "proofs": [
+                        "S1",
+                        "E2"
+                    ],
+                    "gap": "none",
+                    "comment": "Douze ans de développement PHP."
+                },
+                {
+                    "requirement": "Recueil des besoins et spécifications",
+                    "quote": "recueil des besoins, rédaction des spécifications",
+                    "required_level": "unspecified",
+                    "skill": "",
+                    "proofs": [
+                        "E2.2"
+                    ],
+                    "gap": "none",
+                    "comment": "Ateliers de recueil des besoins avec les utilisateurs."
+                },
+                {
+                    "requirement": "Suivi des développements et recette",
+                    "quote": "suivi des développements PHP et recette",
+                    "required_level": "unspecified",
+                    "skill": "",
+                    "proofs": [
+                        "E1.3"
+                    ],
+                    "gap": "minor",
+                    "comment": "Qualité et tests côté développement ; la recette côté client n'apparaît pas dans le profil."
+                },
+                {
+                    "requirement": "Accompagnement de PME",
+                    "quote": "Glycine Conseil accompagne des PME dans leur transformation numérique.",
+                    "required_level": "unspecified",
+                    "skill": "",
+                    "proofs": [
+                        "E2.1"
+                    ],
+                    "gap": "none",
+                    "comment": "Quatre applications métier livrées pour des PME."
+                }
+            ],
+            "criteria": {
+                "location": {
+                    "status": "ok",
+                    "comment": "Lyon 2e."
+                },
+                "contract": {
+                    "status": "ok",
+                    "comment": "CDI."
+                },
+                "salary": {
+                    "status": "ok",
+                    "comment": "47 k€, dans la cible."
+                },
+                "remote": {
+                    "status": "ok",
+                    "comment": "Télétravail partiel ; le lieu ne l'exige pas."
+                },
+                "role": {
+                    "status": "ok",
+                    "comment": "Rôle technique en PME, dans les postes visés."
+                }
+            },
+            "verdict": "yes",
+            "verdict_reason": "Le poste valorise l'expérience de développeuse PHP et la relation client du profil, avec un petit écart sur la recette. Lieu, contrat et salaire respectent les critères.",
+            "score": 79
+        }
     },
     {
         "source": "france_travail",
@@ -151,14 +421,117 @@
         "completeness": "full",
         "text": "Sablier Numérique, agence web, recherche un développeur PHP pour réaliser des sites et des applications sur mesure pour ses clients. Environnement : PHP, Laravel, WordPress.",
         "verdict": "maybe",
-        "verdict_reason": "Exigences couvertes, mais le salaire maximum reste sous la cible. Offre en ligne depuis plus de 60 jours et republiée trois fois.",
+        "verdict_reason": "Les exigences sont couvertes, WordPress mis à part, que compense la pratique de Joomla. Le salaire maximum reste sous la cible : à négocier.",
         "score": 55,
         "published_days_ago": 3,
         "first_seen_days_ago": 75,
         "reposts": [
-            { "external_id": "DEMO0008A", "days_ago": 75 },
-            { "external_id": "DEMO0008B", "days_ago": 50 },
-            { "external_id": "DEMO0008C", "days_ago": 24 }
-        ]
+            {
+                "external_id": "DEMO0008A",
+                "days_ago": 75
+            },
+            {
+                "external_id": "DEMO0008B",
+                "days_ago": 50
+            },
+            {
+                "external_id": "DEMO0008C",
+                "days_ago": 24
+            }
+        ],
+        "analysis": {
+            "requirements": [
+                {
+                    "requirement": "PHP",
+                    "quote": "Environnement : PHP, Laravel, WordPress.",
+                    "required_level": "unspecified",
+                    "skill": "S1",
+                    "proofs": [
+                        "S1"
+                    ],
+                    "gap": "none",
+                    "comment": "Niveau expert."
+                },
+                {
+                    "requirement": "Laravel",
+                    "quote": "",
+                    "required_level": "unspecified",
+                    "skill": "S2",
+                    "proofs": [
+                        "S2"
+                    ],
+                    "gap": "none",
+                    "comment": "Niveau expert."
+                },
+                {
+                    "requirement": "WordPress",
+                    "quote": "",
+                    "required_level": "unspecified",
+                    "skill": "",
+                    "proofs": [
+                        "S6"
+                    ],
+                    "gap": "minor",
+                    "comment": "Pas de WordPress dans le profil, mais Joomla avancé, CMS voisin."
+                },
+                {
+                    "requirement": "Sites et applications sur mesure pour des clients",
+                    "quote": "réaliser des sites et des applications sur mesure pour ses clients",
+                    "required_level": "unspecified",
+                    "skill": "",
+                    "proofs": [
+                        "E2.1",
+                        "E3.1"
+                    ],
+                    "gap": "none",
+                    "comment": "Expérience en agence et sites clients."
+                }
+            ],
+            "criteria": {
+                "location": {
+                    "status": "ok",
+                    "comment": "Écully, dans le rayon de Lyon."
+                },
+                "contract": {
+                    "status": "ok",
+                    "comment": "CDI."
+                },
+                "salary": {
+                    "status": "negotiable",
+                    "comment": "44 k€ au plus : au-dessus du plancher, sous la cible."
+                },
+                "remote": {
+                    "status": "ok",
+                    "comment": "Non précisé ; le lieu ne l'exige pas."
+                },
+                "role": {
+                    "status": "ok",
+                    "comment": "Développement PHP en agence."
+                }
+            },
+            "verdict": "maybe",
+            "verdict_reason": "Les exigences sont couvertes, WordPress mis à part, que compense la pratique de Joomla. Le salaire maximum reste sous la cible : à négocier.",
+            "score": 55
+        }
+    },
+    {
+        "source": "gmail_other",
+        "external_id": null,
+        "alert": "unknown",
+        "url": "https://alertes.example.com/emploi-demo/pivoine-php",
+        "title": "Développeuse PHP",
+        "company": "Maison Pivoine",
+        "location": "Villeurbanne",
+        "contract_type": "CDI",
+        "remote": null,
+        "salary_text": "45 à 50 k€",
+        "salary_min": 45000,
+        "salary_max": 50000,
+        "completeness": "excerpt",
+        "excerpt": "Développeuse PHP\nMaison Pivoine\nVilleurbanne\nCDI\nCDI, 45 à 50 k€, deux jours de télétravail.",
+        "verdict": "incomplete",
+        "verdict_reason": "Extrait d'alerte seulement : collez le texte complet de l'offre pour lancer l'analyse.",
+        "score": null,
+        "published_days_ago": 0
     }
 ]

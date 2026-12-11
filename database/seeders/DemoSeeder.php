@@ -2,6 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Ai\AiAnswer;
+use App\Ai\AiPricing;
+use App\Ai\AiSettings;
+use App\Analysis\AlertEmailExtractor;
+use App\Analysis\AnalysisValidator;
+use App\Analysis\OfferAnalyzer;
+use App\Analysis\ProfileDigest;
+use App\Analysis\PromptTemplate;
+use App\Enums\AiCallStatus;
+use App\Enums\AiDriver;
+use App\Enums\AiPurpose;
+use App\Enums\AnalysisStatus;
 use App\Enums\ApplicationStatus;
 use App\Enums\OfferCompleteness;
 use App\Enums\OfferTextSource;
@@ -14,6 +26,7 @@ use App\Ingestion\Geo\Communes;
 use App\Ingestion\Normalization\Fingerprint;
 use App\Ingestion\Normalization\Text;
 use App\Ingestion\Normalization\UrlCanonicalizer;
+use App\Models\AiCall;
 use App\Models\AlertEmail;
 use App\Models\Application;
 use App\Models\CvVersion;
@@ -39,8 +52,9 @@ use RuntimeException;
  * and runs for the demonstration and the screenshots ("make seed-demo", decision 0030).
  *
  * Loads only into an empty database, so it never mixes with real data. The
- * verdicts and scores stand for the analysis of step 5; links, fingerprints and
- * places go through the same normalisation as the real offers.
+ * analyses are written by hand and checked by the same rules as the answers of
+ * Claude, with the AI calls that "gave" them; links, fingerprints and places go
+ * through the same normalisation as the real offers.
  */
 class DemoSeeder extends Seeder
 {
@@ -259,10 +273,92 @@ class DemoSeeder extends Seeder
                 ]);
             }
 
+            if (isset($data['analysis'])) {
+                $this->seedAnalysis($offer, $data['analysis'], $publishedAt->copy()->addHours(2)->addMinutes(4));
+            }
+
             if (isset($data['application'])) {
                 $this->seedApplication($offer, $data['application']);
             }
         }
+
+        $this->seedAlertExtraction($alertEmails['unknown']);
+    }
+
+    /**
+     * A fictional analysis, checked by the same rules as a real answer of Claude
+     * (decision 0056), with the AI call that "gave" it.
+     *
+     * @param  array<string, mixed>  $answer
+     */
+    private function seedAnalysis(Offer $offer, array $answer, CarbonInterface $at): void
+    {
+        $template = PromptTemplate::load(OfferAnalyzer::PROMPT);
+        $check = app(AnalysisValidator::class)->check($answer, $template->schema, ProfileDigest::build(), $offer->title."\n".$offer->description);
+
+        if ($check['errors'] !== []) {
+            throw new RuntimeException("Analyse de démonstration invalide pour « {$offer->title} » : ".implode(' ; ', $check['errors']));
+        }
+
+        $call = $this->seedAiCall(AiPurpose::OfferAnalysis, $template->version, $answer, $at, 5200, 1450, offerId: $offer->id);
+
+        $offer->update([
+            'analysis' => $check['analysis'],
+            'analysis_status' => AnalysisStatus::Done,
+            'analysis_ai_call_id' => $call->id,
+            'analyzed_at' => $at,
+            'ai_prompt_version' => $template->version,
+        ]);
+    }
+
+    /**
+     * The fictional e-mail of an unknown platform was read by the AI fallback (decision 0059).
+     */
+    private function seedAlertExtraction(int $alertEmailId): void
+    {
+        $email = AlertEmail::query()->findOrFail($alertEmailId);
+        $offer = Offer::query()->where('alert_email_id', $email->id)->firstOrFail();
+
+        $this->seedAiCall(AiPurpose::AlertExtraction, PromptTemplate::load(AlertEmailExtractor::PROMPT)->version, [
+            'is_job_alert' => true,
+            'offers' => [[
+                'title' => $offer->title, 'company' => (string) $offer->company, 'location' => (string) $offer->location,
+                'contract' => (string) $offer->contract_type, 'url' => (string) $offer->url, 'excerpt' => 'CDI, 45 à 50 k€, deux jours de télétravail.',
+            ]],
+        ], $email->parsed_at ?? now(), 900, 260, alertEmailId: $email->id);
+
+        $email->update(['outcomes' => ['created' => 1]]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $answer
+     */
+    private function seedAiCall(AiPurpose $purpose, string $version, array $answer, CarbonInterface $at, int $input, int $output, ?int $offerId = null, ?int $alertEmailId = null): AiCall
+    {
+        $cost = AiPricing::cost(new AiAnswer($answer, '', AiSettings::DEFAULT_MODEL, $input, $output, 0, 0), AiSettings::DEFAULT_MODEL);
+
+        $call = AiCall::query()->create([
+            'purpose' => $purpose,
+            'status' => AiCallStatus::Succeeded,
+            'offer_id' => $offerId,
+            'alert_email_id' => $alertEmailId,
+            'driver' => AiDriver::ClaudeCode,
+            'model' => AiSettings::DEFAULT_MODEL,
+            'prompt_version' => $version,
+            'effort' => AiSettings::DEFAULT_EFFORT,
+            'input_tokens' => $input,
+            'output_tokens' => $output,
+            'cache_read_tokens' => 0,
+            'cache_write_tokens' => 0,
+            'cost_usd' => $cost['usd'],
+            'cost_eur' => $cost['eur'],
+            'duration_ms' => 38_000,
+            'response' => json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR),
+            'finished_at' => $at->copy()->addSeconds(38),
+        ]);
+        $call->forceFill(['created_at' => $at])->save();
+
+        return $call;
     }
 
     /**

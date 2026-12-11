@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Ai\AiClients;
 use App\Ingestion\Geo\Communes;
 use App\Models\CvVersion;
 use App\Models\Experience;
@@ -21,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
             database_path('data/geo/regions.csv'),
             database_path('data/geo/arrondissements.csv'),
         ));
+
+        // One set of AI clients per process, so the tests can put fake clients in place (decision 0057).
+        $this->app->singleton(AiClients::class);
     }
 
     public function boot(): void

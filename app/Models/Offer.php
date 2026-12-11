@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AnalysisStatus;
 use App\Enums\OfferCompleteness;
 use App\Enums\Verdict;
 use Carbon\CarbonInterface;
@@ -18,6 +19,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * raw_payload holds the France Travail JSON exactly as received, as text (decision 0033).
  * An offer is "old or recycled" when it has been online for too long or reposted
  * too often (thresholds in the settings, decision 0040): a badge, never a verdict.
+ *
+ * A full offer that passes the filters waits for its AI analysis
+ * (analysis_status "pending"); the analysis gives the verdict, the score and
+ * the table of gaps (analysis, decision 0056).
  */
 #[Fillable([
     'source_id', 'external_id', 'url', 'canonical_url', 'fingerprint', 'text_hash',
@@ -25,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'salary_text', 'salary_min', 'salary_max', 'description', 'excerpt', 'raw_payload',
     'alert_email_id', 'published_at', 'fetched_at', 'first_seen_at', 'last_seen_at', 'repost_count',
     'completeness', 'verdict', 'verdict_reason', 'filtered_by', 'score', 'analysis', 'ai_prompt_version', 'archived_at',
+    'analysis_status', 'analysis_error', 'analysis_ai_call_id', 'analyzed_at',
 ])]
 class Offer extends Model
 {
@@ -120,6 +126,18 @@ class Offer extends Model
         return $this->hasMany(ResponseDossier::class);
     }
 
+    /** @return BelongsTo<AiCall, $this> */
+    public function analysisCall(): BelongsTo
+    {
+        return $this->belongsTo(AiCall::class, 'analysis_ai_call_id');
+    }
+
+    /** @return HasMany<AiCall, $this> */
+    public function aiCalls(): HasMany
+    {
+        return $this->hasMany(AiCall::class);
+    }
+
     /** @return HasOne<Application, $this> */
     public function application(): HasOne
     {
@@ -138,6 +156,8 @@ class Offer extends Model
             'score' => 'integer',
             'completeness' => OfferCompleteness::class,
             'verdict' => Verdict::class,
+            'analysis_status' => AnalysisStatus::class,
+            'analyzed_at' => 'datetime',
             'published_at' => 'datetime',
             'fetched_at' => 'datetime',
             'first_seen_at' => 'datetime',

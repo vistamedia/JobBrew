@@ -42,7 +42,8 @@ services:
 
   queue:
     <<: *laravel
-    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--max-time=3600"]
+    # "default" first (ingestion, quick), then "ai" (analyses, AI fallback of the e-mails; decision 0058).
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default,ai", "--sleep=3", "--tries=3", "--max-time=3600"]
     environment:
       CONTAINER_ROLE: queue
       TZ: ${TZ:-Europe/Paris}

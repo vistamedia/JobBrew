@@ -107,11 +107,21 @@ describe('offers', function () {
 
     it('captures an offer page', function () {
         visit('/offres/'.Offer::firstWhere('external_id', 'DEMO0008')->id)
-            ->resize(1280, 1400)
+            ->resize(1280, 2300)
             ->assertSee('Apparitions')
             ->screenshot(fullPage: false, filename: 'offre-fiche');
 
         documentationImage('offre-fiche');
+    });
+
+    it('captures the table of gaps of an analysed offer', function () {
+        visit('/offres/'.Offer::firstWhere('external_id', 'DEMO0002')->id)
+            ->resize(1280, 1250)
+            ->assertSee('Tableau des écarts')
+            ->assertSee('Écart net')
+            ->screenshot(fullPage: false, filename: 'offre-ecarts');
+
+        documentationImage('offre-ecarts');
     });
 
     it('captures the pasting of a full text', function () {
@@ -137,7 +147,7 @@ describe('offers', function () {
     it('captures the alert e-mails', function () {
         visit('/e-mails-d-alerte')
             ->resize(1280, 600)
-            ->assertSee('En attente du repli IA')
+            ->assertSee('Lu par l\'IA (repli)')
             ->screenshot(fullPage: false, filename: 'e-mails-alerte');
 
         documentationImage('e-mails-alerte');
@@ -164,7 +174,9 @@ describe('offers', function () {
 
     it('captures the settings', function () {
         visit('/parametres')
-            ->resize(1280, 900)
+            ->resize(1280, 1900)
+            ->assertSee('Intelligence artificielle')
+            ->assertSee('Appels à Claude ce mois-ci')
             ->assertSee('Republications et offres recyclées')
             ->assertSee('07:30')
             ->screenshot(fullPage: false, filename: 'parametres');

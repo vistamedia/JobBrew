@@ -138,6 +138,16 @@ class RunResource extends Resource
                             ->state(fn (Run $record): array => RunFormat::sources($record))
                             ->view('filament.run-sources'),
                     ]),
+                Section::make('Verdicts des nouvelles offres')
+                    ->description('Offres créées par ce passage, avec leur verdict : filtres, puis analyse par Claude ; recalculé après chaque analyse.')
+                    ->visible(fn (Run $record): bool => isset($record->counts['verdicts']))
+                    ->collapsible()
+                    ->schema([
+                        ViewEntry::make('verdicts')
+                            ->hiddenLabel()
+                            ->state(fn (Run $record): array => RunFormat::counters($record, 'verdicts', RunFormat::VERDICT_COLUMNS))
+                            ->view('filament.run-counters'),
+                    ]),
                 Section::make('Robot France Travail')
                     ->description('Pages du site lues par n8n, à 3 secondes d\'intervalle, sans recherche par mots-clés.')
                     ->collapsible()

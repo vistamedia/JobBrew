@@ -32,12 +32,14 @@ Le menu « Veille » > « Offres » liste les offres, les plus récentes d'abord
 
 ![Liste des offres](images/offres-liste.png)
 
-- **Verdict** : « Non » quand un filtre rédhibitoire du profil a écarté l'offre (la règle en cause est dans la fiche) ; « À compléter » pour un extrait d'alerte ; « À analyser » pour une offre complète qui attend l'analyse (étape 5) ; « Oui » et « Peut-être » viendront de l'analyse.
+- **Verdict** : « Oui », « Peut-être » ou « Non » donnés par l'analyse de Claude ; « Non » aussi quand un filtre rédhibitoire du profil a écarté l'offre (la règle en cause est dans la fiche) ; « À compléter » pour un extrait d'alerte ; « À analyser » pour une offre complète qui attend son analyse ; « Analyse en échec » quand Claude n'a pas donné de réponse valable.
+- **Score** : de 0 à 100, pour classer les offres d'un même verdict.
 - **Sources** : toutes les sources où l'offre a été vue. Une offre vue sur France Travail et dans une alerte LinkedIn n'apparaît qu'une fois.
 - **En ligne** : depuis la première publication connue. Le badge orange « Ancienne ou recyclée » signale une offre en ligne depuis plus de 60 jours ou republiée trois fois ou plus ; il ne change pas le verdict.
-- **Filtres** (icône d'entonnoir) : verdict, statut de candidature, source, période de publication, offres anciennes ou recyclées, offres écartées. Par défaut, les offres écartées sont masquées.
+- **Filtres** (icône d'entonnoir) : verdict (dont « À analyser » et « Analyse en échec »), statut de candidature, source, période de publication, offres anciennes ou recyclées, offres écartées. Par défaut, les offres écartées sont masquées.
 - **Rechercher** : dans l'intitulé, l'entreprise et le lieu.
 - **Écarter** (menu « ⋮ » de la ligne, ou bouton de la fiche) retire l'offre de la liste sans la supprimer ; « Restaurer » la fait revenir.
+- Quand des offres attendent leur analyse et qu'aucun appel à Claude ne peut partir (pilote non configuré, plafond du jour ou budget du mois atteint, pause demandée par Claude), la phrase sous le titre de la liste le dit, avec la raison.
 
 ### Lire une fiche
 
@@ -45,11 +47,29 @@ Un clic sur une ligne ouvre la fiche de l'offre.
 
 ![Fiche d'une offre republiée](images/offre-fiche.png)
 
-- En haut : le verdict et sa raison, le score, l'état du texte (extrait ou complet), le signal d'offre recyclée.
+- En haut : le verdict et sa raison, le score, l'état du texte (extrait ou complet), le signal d'offre recyclée ; pour une offre en attente ou en échec, la raison.
+- **Tableau des écarts** : voir « Lire l'analyse » ci-dessous.
 - **Offre** : entreprise, lieu, contrat, télétravail, salaire (la fourchette lue, puis le texte d'origine), date de publication, source, lien d'origine, à ouvrir soi-même dans le navigateur.
 - **Texte intégral** : le plus complet des textes reçus, tel quel. **Versions du texte** : chaque texte reçu ou collé, avec sa source et sa date ; un nouveau texte ne remplace jamais l'ancien.
 - **Apparitions** : première et dernière vue, durée en ligne, et chaque doublon ou republication, avec sa source, sa date et son lien.
 - **E-mail d'origine** ou **Réponse d'origine de France Travail** : l'e-mail d'alerte dont l'offre est tirée, ou le JSON reçu de l'API, octet pour octet.
+
+### Lire l'analyse
+
+Chaque offre complète qui franchit les filtres est analysée par Claude, une fois, à partir du profil maître. L'analyse arrive quelques minutes après l'offre.
+
+![Tableau des écarts d'une offre](images/offre-ecarts.png)
+
+- **Ligne de résumé** : date de l'analyse, pilote, modèle, version du prompt, jetons et coût estimé (avec l'abonnement, ce qu'aurait coûté l'appel avec l'API).
+- **Tableau des écarts** : pour chaque exigence de l'offre, avec le passage de l'offre qui l'exprime :
+  - **Niveau demandé** par l'offre, ou « Non précisé » ;
+  - **Niveau du profil** : celui de la compétence du profil maître qui y correspond, jamais estimé par Claude ; « Non listé » si aucune compétence n'y correspond ;
+  - **Preuve** : les lignes du profil maître qui le montrent, avec leur numéro (S pour une compétence, E pour une expérience et ses réalisations), et une phrase sur ce qui couvre l'exigence ou ce qui manque ;
+  - **Écart** : « Aucun », « Petit écart » (un niveau de moins, une compétence voisine), « Écart net » (deux niveaux de moins, ou une compétence absente).
+- **Critères** : lieu, contrat, salaire, télétravail, poste et technologies, chacun « Conforme », « À négocier » ou « Rédhibitoire ».
+- Le verdict suit les règles du profil : « Oui » sans écart net, avec au plus un petit écart et tous les critères conformes ; « Non » avec un critère rédhibitoire ou deux écarts nets ; « Peut-être » sinon. Une offre « Oui » ou « Peut-être » entre dans le suivi des candidatures avec le statut « À valider ».
+- **Relancer l'analyse** (bouton de la fiche, ou menu « ⋮ » de la ligne) demande une nouvelle analyse, par exemple après une modification du profil maître ; le verdict actuel reste affiché jusqu'au nouveau. L'appel compte dans le plafond du jour ou le budget du mois. Pour une offre qui attend, le bouton s'appelle « Lancer l'analyse ».
+- **Analyse en échec** : Claude a donné deux réponses qui ne respectaient pas les règles, ou l'appel a échoué trois fois ; la fiche en donne la raison. « Relancer l'analyse » essaie de nouveau.
 
 ### Compléter une offre d'alerte
 
@@ -57,7 +77,7 @@ Une alerte ne donne qu'un extrait. Pour obtenir le texte complet, ouvrir le lien
 
 ![Coller l'offre complète](images/offre-coller.png)
 
-Le texte s'ajoute aux versions de l'offre, qui devient complète ; les filtres rédhibitoires s'appliquent de nouveau. JobBrew n'ouvre jamais lui-même les liens des alertes : LinkedIn et Free-Work interdisent la lecture automatique de leurs pages.
+Le texte s'ajoute aux versions de l'offre, qui devient complète ; les filtres rédhibitoires s'appliquent de nouveau, puis, si elle les franchit, Claude l'analyse. JobBrew n'ouvre jamais lui-même les liens des alertes : LinkedIn et Free-Work interdisent la lecture automatique de leurs pages.
 
 ### Saisir une offre
 
@@ -73,7 +93,7 @@ Le menu « Veille » > « E-mails d'alerte » liste les e-mails reçus du libell
 
 ![E-mails d'alerte](images/e-mails-alerte.png)
 
-La colonne « Lecture » dit comment chaque e-mail a été lu : par l'analyseur LinkedIn ou Free-Work, ou « En attente du repli IA » pour une plateforme que JobBrew ne sait pas encore lire (le repli IA arrive à l'étape 5). Une newsletter est lue avec zéro offre.
+La colonne « Lecture » dit comment chaque e-mail a été lu : par l'analyseur LinkedIn ou Free-Work, ou « Lu par l'IA (repli) » pour une plateforme que JobBrew ne sait pas lire lui-même, comme Welcome to the Jungle. Le repli IA demande à Claude la liste des offres de l'e-mail, puis ne garde que celles dont l'intitulé et le lien figurent bien dans l'e-mail ; la fiche de l'e-mail dit combien ont été écartées. « En attente du repli IA » : l'appel à Claude n'a pas encore pu partir. Une newsletter est lue avec zéro offre.
 
 ![Un e-mail d'alerte et ses offres](images/e-mail-alerte.png)
 
@@ -101,9 +121,10 @@ Un passage planifié en échec n'est pas retenté toutes les demi-heures : il at
 
 ![Un passage](images/passage-fiche.png)
 
-- **Offres par source** : offres reçues, nouvelles (dont filtrées), déjà connues (dont republiées), hors recherche, encore en file d'attente. « Hors recherche » : une fiche France Travail lue pour son intitulé, mais sans aucun de vos mots-clés dans son texte complet ; elle est gardée sans devenir une offre.
+- **Offres par source** : offres reçues, nouvelles (dont filtrées), déjà connues (dont republiées), hors recherche, encore en file d'attente. Les offres lues par le repli IA comptent dans « Alertes Welcome to the Jungle » ou « Autres alertes e-mail ».
+- **Verdicts des nouvelles offres** : pour les offres créées par le passage, combien sont « Oui », « Peut-être », « Non », « À compléter », encore « À analyser » ou en échec ; mis à jour après chaque analyse. « Hors recherche » : une fiche France Travail lue pour son intitulé, mais sans aucun de vos mots-clés dans son texte complet ; elle est gardée sans devenir une offre.
 - **Robot France Travail** : pages de résultats lues, offres listées, offres jamais vues, fiches lues ou ignorées, requêtes faites au site.
-- **E-mails d'alerte** : e-mails reçus pendant le passage, lus par un analyseur, en attente, ou d'un format encore inconnu.
+- **E-mails d'alerte** : e-mails reçus pendant le passage, lus (par un analyseur ou le repli IA), en file d'attente, ou d'un format inconnu qui attend le repli IA.
 - **Erreurs** : chaque erreur avec son heure et son origine.
 - **Exécution n8n** : ouvre l'exécution dans l'éditeur de n8n, pour le détail technique.
 - **Offres vues par le robot** : chaque offre vue pour la première fois dans les pages de France Travail, avec la décision du robot et sa raison : lue pour un mot-clé, pour un mot de l'intitulé, parce qu'elle complète une offre d'alerte ; ignorée parce que déjà connue, écartée par un filtre (par exemple une stack Java), sans mot-clé, ou laissée au passage suivant à cause du plafond. L'intitulé ouvre l'offre sur le site de France Travail.
@@ -187,9 +208,17 @@ L'écran « Historique » liste toutes les modifications et suppressions du prof
 Le menu « Réglages » > « Paramètres » règle :
 
 - **Passages** : les horaires (au format HH:MM, Entrée après chacun) et les jours. Le message d'enregistrement donne le prochain passage.
+- **Intelligence artificielle** :
+  - le **pilote** : « Claude Code (abonnement) » ou « API Anthropic » (le jeton ou la clé se placent dans `.env`, voir le guide d'installation) ;
+  - le **modèle**, avec ses prix publics (Claude Opus 5.5 par défaut), et l'**effort** (moyen par défaut) ;
+  - le **plafond d'appels par jour** avec l'abonnement (40), qui protège les limites partagées avec votre usage habituel de Claude ;
+  - le **budget mensuel** avec l'API (20 €) ;
+  - la **consommation du mois** : appels à Claude, dont analyses et e-mails lus par l'IA, jetons, coût estimé, dépense de l'API sur le budget, appels du jour sur le plafond ;
+  - l'**état** : quel pilote est configuré, et pourquoi aucun appel ne part, le cas échéant.
+  Une fois le plafond ou le budget atteint, les appels s'arrêtent ; les offres attendent et reprennent seules le lendemain, le mois suivant, ou dès que la limite est relevée.
 - **Republications et offres recyclées** : le seuil de similarité au-dessus duquel deux textes désignent la même offre (90 %), et les seuils du badge « Ancienne ou recyclée » (60 jours en ligne, 3 republications).
 
-Les notifications et le pilote d'IA s'y ajouteront aux étapes 5 et 6.
+Les notifications s'y ajouteront à l'étape 6.
 
 ![Paramètres](images/parametres.png)
 
@@ -197,7 +226,6 @@ Les notifications et le pilote d'IA s'y ajouteront aux étapes 5 et 6.
 
 | Tâche | Étape |
 | --- | --- |
-| Lire l'analyse d'une offre et son tableau des écarts | 5 |
 | Régler les notifications et la plage silencieuse | 6 |
 | Préparer un dossier de réponse, choisir et modifier une version de lettre | 7 |
 | Suivre les candidatures, marquer envoyée, exporter les démarches | 7 |

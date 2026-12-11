@@ -2,8 +2,11 @@
 
 namespace Tests;
 
+use App\Ai\AiClients;
+use App\Enums\AiDriver;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use RuntimeException;
+use Tests\Support\FakeAiClient;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -23,5 +26,18 @@ abstract class TestCase extends BaseTestCase
         }
 
         return $app;
+    }
+
+    /**
+     * No test reaches Claude: both drivers are replaced by unconfigured fakes,
+     * which send nothing; a test that needs answers calls fakeAi().
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $clients = $this->app->make(AiClients::class);
+        $clients->fake(FakeAiClient::unconfigured(AiDriver::ClaudeCode));
+        $clients->fake(FakeAiClient::unconfigured(AiDriver::AnthropicApi));
     }
 }

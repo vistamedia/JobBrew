@@ -2,10 +2,14 @@
 
 namespace App\Runs;
 
+use App\Enums\AnalysisStatus;
+use App\Enums\SourceType;
 use App\Ingestion\Alerts\AlertParsers;
 use App\Models\AlertEmail;
+use App\Models\Offer;
 use App\Models\OfferPayload;
 use App\Models\Run;
+use App\Models\Source;
 
 /**
  * Counters of a run (runs.counts, decision 0047), computed from what the run
@@ -14,13 +18,18 @@ use App\Models\Run;
  * refreshes the counters of its run.
  *
  *     sources.<source type>: received, new, filtered, duplicates, reposts, out_of_scope, pending
- *     emails: received, processed, pending, unknown_format
+ *     emails: received, processed, pending, unknown_format (waiting for the AI fallback)
+ *     verdicts: new offers of the run by verdict (yes, maybe, no, incomplete),
+ *               and those waiting for their analysis or whose analysis failed (step 5)
  *     robot: pages, listed, unknown, fetched, skipped, requests (kept by the robot as it reads)
  */
 final class RunCounts
 {
     /** Counters of one source, in display order. */
     public const array SOURCE_KEYS = ['received', 'new', 'filtered', 'duplicates', 'reposts', 'out_of_scope', 'pending'];
+
+    /** Counters of the verdicts of the new offers, in display order. */
+    public const array VERDICT_KEYS = ['yes', 'maybe', 'no', 'incomplete', 'pending', 'failed'];
 
     public function __construct(private readonly AlertParsers $parsers) {}
 
@@ -59,7 +68,7 @@ final class RunCounts
                 }
 
                 $emails['processed']++;
-                $key = 'gmail_'.$email->parser;
+                $key = $email->parser === 'ai' ? AlertParsers::sourceTypeFor($email->sender)->value : 'gmail_'.$email->parser;
                 $sources[$key] ??= self::emptySource();
 
                 foreach ((array) $email->outcomes as $outcome => $total) {
@@ -68,8 +77,50 @@ final class RunCounts
             });
 
         ksort($sources);
+        $verdicts = $this->verdicts($run);
 
-        $run->updateCounts(fn (array $counts): array => array_merge($counts, ['sources' => $sources, 'emails' => $emails]));
+        $run->updateCounts(fn (array $counts): array => array_merge($counts, ['sources' => $sources, 'emails' => $emails, 'verdicts' => $verdicts]));
+    }
+
+    /**
+     * Refreshes the runs that brought an offer, after its analysis.
+     */
+    public function refreshForOffer(Offer $offer): void
+    {
+        $runIds = OfferPayload::query()->where('offer_id', $offer->id)->whereNotNull('run_id')->pluck('run_id')
+            ->merge(AlertEmail::query()->whereKey($offer->alert_email_id)->whereNotNull('run_id')->pluck('run_id'))
+            ->unique();
+
+        Run::query()->whereKey($runIds)->get()->each(fn (Run $run) => $this->refresh($run));
+    }
+
+    /**
+     * Verdicts of the offers the run created: from its France Travail pages, and from its alert e-mails.
+     *
+     * @return array<string, int>
+     */
+    private function verdicts(Run $run): array
+    {
+        $fromPages = OfferPayload::query()->where('run_id', $run->id)->whereIn('outcome', ['created', 'filtered'])->select('offer_id');
+        $emailSources = Source::query()->whereIn('type', array_filter(SourceType::cases(), fn (SourceType $type): bool => str_starts_with($type->value, 'gmail_')))->select('id');
+        $fromEmails = AlertEmail::query()->where('run_id', $run->id)->select('id');
+        $verdicts = array_fill_keys(self::VERDICT_KEYS, 0);
+
+        Offer::query()
+            ->where(fn ($query) => $query
+                ->whereIn('id', $fromPages)
+                ->orWhere(fn ($query) => $query->whereIn('alert_email_id', $fromEmails)->whereIn('source_id', $emailSources)))
+            ->get(['id', 'verdict', 'analysis_status'])
+            ->each(function (Offer $offer) use (&$verdicts): void {
+                $key = match (true) {
+                    $offer->verdict !== null => $offer->verdict->value,
+                    $offer->analysis_status === AnalysisStatus::Failed => 'failed',
+                    default => 'pending',
+                };
+                $verdicts[$key]++;
+            });
+
+        return $verdicts;
     }
 
     /**
@@ -85,6 +136,11 @@ final class RunCounts
      */
     private static function add(array &$source, string $outcome, int $total): void
     {
+        // Offers given by the AI fallback but not found in the e-mail were never received (decision 0059).
+        if ($outcome === 'rejected') {
+            return;
+        }
+
         $source['received'] += $total;
 
         match ($outcome) {

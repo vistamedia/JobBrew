@@ -86,5 +86,5 @@ it('hides the discarded offers unless asked', function () {
         ->assertCanSeeTableRecords(offers('DEMO0005'))
         ->assertCountTableRecords(1)
         ->filterTable('archived', null)
-        ->assertCountTableRecords(8);
+        ->assertCountTableRecords(9);
 });

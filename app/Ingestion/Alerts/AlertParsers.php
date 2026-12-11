@@ -2,6 +2,8 @@
 
 namespace App\Ingestion\Alerts;
 
+use App\Enums\SourceType;
+
 /**
  * Chooses the parser of an alert e-mail from the domain of its sender, never
  * from the exact address (specification). An unknown platform has no parser:
@@ -32,6 +34,23 @@ final class AlertParsers
         }
 
         return null;
+    }
+
+    /**
+     * Source of the offers of an e-mail, from the domain of its sender: Welcome
+     * to the Jungle has its own source before having a parser; any other
+     * platform without parser is "Autres alertes e-mail" (decision 0059).
+     */
+    public static function sourceTypeFor(?string $sender): SourceType
+    {
+        $domain = self::domain($sender) ?? '';
+
+        return match (true) {
+            self::belongsTo($domain, 'linkedin.com') => SourceType::GmailLinkedin,
+            self::belongsTo($domain, 'free-work.com') => SourceType::GmailFreework,
+            self::belongsTo($domain, 'welcometothejungle.com'), self::belongsTo($domain, 'wttj.co') => SourceType::GmailWttj,
+            default => SourceType::GmailOther,
+        };
     }
 
     /**

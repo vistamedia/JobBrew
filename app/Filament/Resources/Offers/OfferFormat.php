@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Offers;
 
+use App\Enums\AiDriver;
+use App\Enums\AnalysisStatus;
+use App\Enums\Verdict;
 use App\Models\Offer;
 
 /**
@@ -29,6 +32,53 @@ final class OfferFormat
             $min === null => 'jusqu\'à '.$k($max).' k€',
             default => $k($max).' k€',
         };
+    }
+
+    /**
+     * What the verdict badge shows: the verdict, or "Analyse en échec" for a
+     * full offer whose analysis failed; null ("À analyser") while it waits.
+     */
+    public static function verdictBadge(Offer $offer): Verdict|AnalysisStatus|null
+    {
+        return $offer->verdict ?? ($offer->analysis_status === AnalysisStatus::Failed ? AnalysisStatus::Failed : null);
+    }
+
+    /**
+     * One line on the analysis: when, by which driver and model, its tokens and estimated cost.
+     * Needs the "analysisCall" relation loaded.
+     */
+    public static function analysisSummary(Offer $offer): ?string
+    {
+        $call = $offer->analysisCall;
+
+        if ($offer->analyzed_at === null || $call === null) {
+            return null;
+        }
+
+        $tokens = $call->input_tokens !== null && $call->output_tokens !== null
+            ? number_format($call->input_tokens + $call->output_tokens + (int) $call->cache_read_tokens + (int) $call->cache_write_tokens, 0, ',', ' ').' jetons'
+            : null;
+        $cost = $call->cost_eur !== null ? number_format((float) $call->cost_eur, 3, ',', ' ').' € estimés'.($call->driver === AiDriver::ClaudeCode ? ' (compris dans l\'abonnement)' : '') : null;
+
+        return implode(' · ', array_filter([
+            'Analysée le '.$offer->analyzed_at->format('d/m/Y à H:i'),
+            $call->driver->getLabel(),
+            $call->model,
+            'prompt '.$call->prompt_version,
+            $tokens,
+            $cost,
+        ]));
+    }
+
+    /**
+     * Reloads an offer after an action of its page: refresh() reloads the
+     * relations already loaded, not the nested ones, which strict mode would
+     * then refuse to load lazily (decision 0035).
+     */
+    public static function reload(Offer $offer): void
+    {
+        $offer->refresh();
+        $offer->loadMissing(['sightings.source']);
     }
 
     public static function onlineDays(Offer $offer): ?string

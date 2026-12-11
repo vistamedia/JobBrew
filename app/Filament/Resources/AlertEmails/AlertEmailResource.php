@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AlertEmails;
 
+use App\Analysis\AlertEmailExtractor;
 use App\Filament\Resources\AlertEmails\Pages\ListAlertEmails;
 use App\Filament\Resources\AlertEmails\Pages\ViewAlertEmail;
 use App\Models\AlertEmail;
@@ -96,6 +97,11 @@ class AlertEmailResource extends Resource
                             ->state(fn (AlertEmail $record): string => self::status($record))
                             ->badge(),
                         TextEntry::make('offers_found')->label('Offres extraites')->placeholder('—'),
+                        TextEntry::make('rejected')
+                            ->label('Offres données par l\'IA mais introuvables dans l\'e-mail, écartées')
+                            ->state(fn (AlertEmail $record): int => (int) ($record->outcomes['rejected'] ?? 0))
+                            ->visible(fn (AlertEmail $record): bool => (int) ($record->outcomes['rejected'] ?? 0) > 0)
+                            ->columnSpanFull(),
                         TextEntry::make('error')->label('Erreur')->color('danger')->columnSpanFull()->visible(fn (AlertEmail $record): bool => $record->error !== null),
                     ]),
                 Section::make(fn (AlertEmail $record): string => 'Offres extraites ('.$record->offers->count().')')
@@ -145,6 +151,7 @@ class AlertEmailResource extends Resource
     {
         return match (true) {
             $record->error !== null => 'Erreur',
+            $record->parsed_at !== null && $record->parser === AlertEmailExtractor::PARSER => 'Lu par l\'IA (repli)',
             $record->parsed_at !== null && $record->parser !== null => 'Lu par l\'analyseur '.match ($record->parser) {
                 'linkedin' => 'LinkedIn',
                 'freework' => 'Free-Work',

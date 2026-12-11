@@ -2,6 +2,7 @@
 
 namespace App\Ingestion;
 
+use App\Enums\AnalysisStatus;
 use App\Enums\OfferCompleteness;
 use App\Enums\OfferTextSource;
 use App\Enums\SightingKind;
@@ -14,6 +15,7 @@ use App\Ingestion\Normalization\SalaryParser;
 use App\Ingestion\Normalization\Text;
 use App\Ingestion\Normalization\TextSimilarity;
 use App\Ingestion\Normalization\UrlCanonicalizer;
+use App\Jobs\AnalyzeOffer;
 use App\Models\Offer;
 use App\Models\OfferSighting;
 use App\Models\OfferText;
@@ -31,7 +33,8 @@ use Illuminate\Support\Facades\DB;
  * 3. A known offer gets a sighting (duplicate or repost) and the missing
  *    information; a new full text is added, never replacing an older one.
  * 4. Exclusion filters: the first one triggered gives the "no" verdict; an
- *    excerpt that passes is "to complete"; a full offer waits for the analysis.
+ *    excerpt that passes is "to complete"; a full offer is queued for the AI
+ *    analysis (decision 0058).
  */
 final class OfferIngestor
 {
@@ -90,7 +93,7 @@ final class OfferIngestor
             'completeness' => OfferCompleteness::Full,
         ]);
 
-        $this->applyFilters($offer);
+        $this->applyFilters($offer, newText: true);
 
         return true;
     }
@@ -98,8 +101,12 @@ final class OfferIngestor
     /**
      * Applies the exclusion filters, unless the offer already has a verdict
      * from the analysis: a filter verdict, "to complete" or no verdict can change.
+     *
+     * A full offer that passes every filter is queued for the AI analysis, once:
+     * a failed analysis is tried again by itself only when a new text arrives
+     * ($newText); otherwise "Relancer l'analyse" does it (decision 0058).
      */
-    public function applyFilters(Offer $offer): void
+    public function applyFilters(Offer $offer, bool $newText = false): void
     {
         if ($offer->verdict !== null && $offer->verdict !== Verdict::Incomplete && $offer->filtered_by === null) {
             $offer->save();
@@ -110,19 +117,31 @@ final class OfferIngestor
         $hit = $this->filters->evaluate($offer);
 
         if ($hit !== null) {
-            $offer->fill(['verdict' => Verdict::No, 'verdict_reason' => $hit->reason(), 'filtered_by' => $hit->key]);
+            $offer->fill(['verdict' => Verdict::No, 'verdict_reason' => $hit->reason(), 'filtered_by' => $hit->key, 'analysis_status' => null]);
         } elseif ($offer->completeness === OfferCompleteness::Excerpt) {
             $offer->fill([
                 'verdict' => Verdict::Incomplete,
                 'verdict_reason' => 'Extrait d\'alerte seulement : collez le texte complet de l\'offre pour lancer l\'analyse.',
                 'filtered_by' => null,
+                'analysis_status' => null,
             ]);
         } else {
-            // Full offer that passes every filter: it waits for the analysis (step 5).
-            $offer->fill(['verdict' => null, 'verdict_reason' => null, 'filtered_by' => null]);
+            // Full offer that passes every filter: it waits for the AI analysis.
+            $failed = $offer->analysis_status === AnalysisStatus::Failed && ! $newText;
+            $offer->fill([
+                'verdict' => null,
+                'verdict_reason' => null,
+                'filtered_by' => null,
+                'analysis_status' => $failed ? AnalysisStatus::Failed : AnalysisStatus::Pending,
+                'analysis_error' => $failed ? $offer->analysis_error : null,
+            ]);
         }
 
         $offer->save();
+
+        if ($offer->analysis_status === AnalysisStatus::Pending && $offer->archived_at === null) {
+            AnalyzeOffer::dispatch($offer->id)->afterCommit();
+        }
     }
 
     /**

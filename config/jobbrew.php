@@ -58,6 +58,46 @@ return [
         'page_size' => 20,
     ],
 
+    'ai' => [
+        // Models offered in "Paramètres", with their public price in US dollars per million tokens
+        // (platform.claude.com/docs/en/about-claude/pricing, read on 11/12/2026; decision 0053).
+        // cache_write: 5-minute cache write; cache_read: cache hit. Haiku 5.5: prompts up to 100,000 tokens.
+        'models' => [
+            'claude-opus-5-5' => ['label' => 'Claude Opus 5.5 (recommandé)', 'input' => 4.0, 'output' => 20.0, 'cache_write' => 5.0, 'cache_read' => 0.20],
+            'claude-sonnet-5-5' => ['label' => 'Claude Sonnet 5.5', 'input' => 2.0, 'output' => 10.0, 'cache_write' => 2.5, 'cache_read' => 0.10],
+            'claude-haiku-5-5' => ['label' => 'Claude Haiku 5.5', 'input' => 0.10, 'output' => 0.50, 'cache_write' => 0.125, 'cache_read' => 0.01],
+            'claude-fable-5-2' => ['label' => 'Claude Fable 5.2 (le plus puissant, le plus cher)', 'input' => 8.0, 'output' => 40.0, 'cache_write' => 10.0, 'cache_read' => 0.20],
+        ],
+
+        // Effort levels offered in "Paramètres": the default of Claude Opus 5.5 is "medium".
+        'efforts' => ['low' => 'Faible', 'medium' => 'Moyen (par défaut)', 'high' => 'Élevé'],
+
+        // Euros for one US dollar, to show costs in euros. Banque de France, 04/12/2026: 1 € = 1.0801 $.
+        'usd_to_eur' => (float) env('AI_USD_TO_EUR', 0.93),
+
+        // Most output tokens per answer (thinking included).
+        'max_tokens' => (int) env('AI_MAX_TOKENS', 16000),
+
+        // Seconds an AI call may last before it is stopped; the queue job allows a little more.
+        'timeout' => (int) env('AI_TIMEOUT', 300),
+
+        'claude_code' => [
+            // Long-lived token printed by "claude setup-token" (Claude Pro, Max, Ultra...); never stored in the database (decision 0003).
+            'oauth_token' => env('CLAUDE_CODE_OAUTH_TOKEN'),
+
+            // Official CLI, installed unmodified in the image (decision 0008).
+            'binary' => env('CLAUDE_CODE_BINARY', 'claude'),
+
+            // Empty folder where the CLI runs, so it reads no CLAUDE.md, settings or MCP servers of the project (decision 0054).
+            'work_dir' => env('CLAUDE_CODE_WORK_DIR', storage_path('app/claude-code')),
+        ],
+
+        'anthropic_api' => [
+            // API key billed per use; recommended for anyone but Emmanuel (specification).
+            'key' => env('ANTHROPIC_API_KEY'),
+        ],
+    ],
+
     'docs' => [
         // Dedicated test database (decision 0012), also read by "docs:schema" (decision 0016).
         'test_database' => 'jobbrew_test',

@@ -60,7 +60,7 @@ Une seule image, construite depuis `docker/app/Dockerfile`, sert `app`, `queue` 
 | Composer | 2.11.3 | Dépendances PHP |
 | Node.js | 24.24.0 | Playwright, fabrication des PDF |
 | Chromium de Playwright | Playwright 1.65.2 | Tests navigateur et impression des PDF |
-| CLI Claude Code | 2.1.341 | Pilote `claude_code` (étape 5) ; installeur officiel, mise à jour automatique désactivée (décision 0008) |
+| CLI Claude Code | 2.1.341 | Pilote `claude_code` ; installeur officiel, mise à jour automatique désactivée (décision 0008) |
 | Client MySQL, sqlite3 | Debian | Sauvegardes |
 
 Tous les processus tournent sous l'utilisateur `app` (UID 1000), jamais en root. Le code est monté en volume : une modification est visible sans reconstruire l'image.
@@ -100,8 +100,9 @@ Un seul fichier `.env`, jamais versionné, est lu par Docker Compose et par Lara
 | `N8N_WEBHOOK_SECRET` | En-tête secret que Laravel envoie aux webhooks n8n (généré) |
 | `FRANCE_TRAVAIL_USER_AGENT`, `FRANCE_TRAVAIL_MAX_REQUESTS` | Facultatifs : nom sous lequel le robot se présente (ASCII seulement), plafond de requêtes par passage (200) |
 | `RUN_STALE_AFTER_MINUTES`, `RUN_CATCH_UP_AFTER_HOURS` | Facultatifs : passage « en cours » fermé en échec après 60 minutes ; rattrapage si le dernier passage réussi a plus de 2 heures |
-| `CLAUDE_CODE_OAUTH_TOKEN` | Jeton de l'abonnement Claude, produit par `claude setup-token` (étape 5) |
-| `ANTHROPIC_API_KEY` | Clé d'API, pour le pilote `anthropic_api` (étape 5) |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Jeton de l'abonnement Claude, produit par `claude setup-token`, pour le pilote `claude_code` |
+| `ANTHROPIC_API_KEY` | Clé d'API, pour le pilote `anthropic_api` |
+| `AI_USD_TO_EUR`, `AI_TIMEOUT`, `AI_MAX_TOKENS` | Facultatifs : taux de conversion des coûts (0,93), délai d'un appel (300 s), jetons de sortie au plus (16 000) |
 
 ## Modèle de données
 
@@ -132,16 +133,18 @@ flowchart LR
         response_dossiers --> letter_versions[letter_versions]
         offers --> applications[applications]
         ai_calls[ai_calls] --> response_dossiers
+        offers --> ai_calls
     end
     cv_versions --> applications
     settings[settings]
 ```
 
 - Statuts, verdicts et types sont des enums PHP : valeurs anglaises en base, libellés français dans Filament (décision 0031).
-- Les cinq sources (France Travail, alertes LinkedIn, Welcome to the Jungle et Free-Work, saisie manuelle) sont insérées par la migration (décision 0032).
+- Les six sources (France Travail, alertes LinkedIn, Welcome to the Jungle, Free-Work et autres plateformes, saisie manuelle) sont insérées par les migrations (décisions 0032 et 0059).
 - La réponse brute de France Travail est gardée en texte, octet pour octet : une colonne JSON de MySQL réordonnerait ses clés (décision 0033). Chaque offre reçue a sa ligne dans `offer_payloads` (décision 0037).
 - Les seuils de republication et d'offre recyclée, les horaires et les jours de passage sont dans `settings` (décisions 0040 et 0046).
 - Chaque offre vue par le robot dans une page de résultats a sa ligne dans `search_results`, avec la raison pour laquelle sa fiche a été lue ou non (décision 0045).
+- Chaque appel à l'IA a sa ligne dans `ai_calls`, avec sa réponse entière ; l'analyse d'une offre est dans `offers.analysis`, avec l'appel qui l'a donnée (décisions 0056 et 0057).
 - Rien n'est supprimé côté offres : écarter une offre l'archive.
 
 ## Profil maître
@@ -270,23 +273,50 @@ sequenceDiagram
     Q->>D: lecture, normalisation, dédoublonnage, filtres, compteurs du passage
 ```
 
-1. **Lecture.** Une fiche France Travail est lue par `FranceTravailWebOffer` (site) ou `FranceTravailOffer` (API). Un e-mail passe par l'analyseur de sa plateforme, choisi au domaine de l'expéditeur (`LinkedinAlertParser`, `FreeworkAlertParser`, décision 0042). Sans analyseur, l'e-mail attend le repli IA (étape 5).
+1. **Lecture.** Une fiche France Travail est lue par `FranceTravailWebOffer` (site) ou `FranceTravailOffer` (API). Un e-mail passe par l'analyseur de sa plateforme, choisi au domaine de l'expéditeur (`LinkedinAlertParser`, `FreeworkAlertParser`, décision 0042). Sans analyseur, l'e-mail passe par le repli IA (`ExtractAlertEmail`, décision 0059).
 2. **Normalisation** (`App\Ingestion\Normalization`) : URL canonique sans paramètres de suivi, salaire annuel brut minimum et maximum, commune et coordonnées, empreinte.
 3. **Dédoublonnage** (`OfferIngestor`, décision 0040) : identifiant à la source, URL canonique, empreinte, puis texte presque identique (coefficient de Dice sur les paires de mots, seuil dans `settings`). Une offre connue reçoit une apparition (doublon ou republication) et ce qui lui manquait ; un nouveau texte s'ajoute à `offer_texts` sans remplacer l'ancien.
 4. **Filtres** (`App\Ingestion\Filters`, décision 0038) : six filtres, dans l'ordre du cahier, avec les mots-clés du profil maître. Le filtre de lieu situe les communes grâce à `database/data/geo/communes.csv.gz`, données publiques de l'État lues sans réseau (décision 0039).
-5. **Verdict provisoire** : « Non » avec la règle en cause, « À compléter » pour un extrait, ou rien pour une offre complète qui attend l'analyse (étape 5).
+5. **Verdict provisoire** : « Non » avec la règle en cause, « À compléter » pour un extrait ; une offre complète qui franchit les filtres passe « À analyser » et la tâche `AnalyzeOffer` part dans la file `ai` (décision 0058).
 6. **Compteurs** : l'issue (créée, filtrée, doublon, republiée, hors recherche) est notée sur la réponse ou l'e-mail, et les compteurs du passage sont recalculés.
 
 Les tâches font trois essais. Les rejouer ne change rien : l'offre est retrouvée par son identifiant.
 
-## Pilotes d'IA (étape 5)
+## Pilotes d'IA
 
-Deux pilotes, au choix dans les paramètres, derrière une interface `AiClient` :
+Deux pilotes, au choix dans « Paramètres », derrière l'interface `AiClient` (décisions 0003 et 0053 à 0058). `OfferAnalyzer` et le repli IA des e-mails ne voient que cette interface ; les tests utilisent un faux client, sans réseau.
 
-- `claude_code` appelle la CLI officielle Claude Code, non modifiée, en mode non interactif (`claude -p`, sortie JSON, outils désactivés). Emmanuel génère lui-même son jeton avec `claude setup-token` ; l'application ne voit jamais son mot de passe et n'affiche aucun bouton « Se connecter avec Claude » (décision 0003).
-- `anthropic_api` utilise une clé d'API facturée à l'usage.
+```mermaid
+flowchart LR
+    ing["OfferIngestor<br/>filtres franchis"] --> job["AnalyzeOffer<br/>(file ai)"]
+    mail["ProcessAlertEmail<br/>sans analyseur"] --> job2["ExtractAlertEmail<br/>(file ai)"]
+    job --> an["OfferAnalyzer<br/>profil, prompt, validation"]
+    job2 --> ex["AlertEmailExtractor<br/>contrôle dans l'e-mail"]
+    an --> gw["AiGateway<br/>cache, limites, journal"]
+    ex --> gw
+    gw --> cc["ClaudeCodeClient<br/>claude -p"]
+    gw --> api["AnthropicApiClient<br/>SDK PHP officiel"]
+    gw --> log[("ai_calls")]
+    cc --> claude["Claude"]
+    api --> claude
+```
 
-Les tests utilisent un faux client, sans réseau. Chaque appel est journalisé avec ses jetons et son coût estimé.
+- **`claude_code`** (décision 0054) : la CLI officielle, non modifiée, avec le jeton de `claude setup-token`.
+
+  ```text
+  claude -p --output-format json --json-schema <schéma> --model <modèle> --effort <effort>
+         --system-prompt-file <fichier> --tools "" --strict-mcp-config --disable-slash-commands
+         --setting-sources "" --no-session-persistence --max-turns 5        (offre sur l'entrée standard)
+  ```
+
+  La CLI tourne dans un dossier vide (`storage/app/claude-code`) : elle ne lit ni le `CLAUDE.md`, ni les réglages, ni les serveurs MCP du projet, et n'a aucun outil. `ANTHROPIC_API_KEY` et `ANTHROPIC_AUTH_TOKEN` sont retirés de son environnement, sinon elle les utiliserait avant le jeton ; le trafic non essentiel (télémétrie, rapports d'erreur, mises à jour) est coupé. La réponse est le champ `structured_output` de la sortie JSON.
+- **`anthropic_api`** (décision 0055) : le SDK PHP officiel (`anthropic-ai/sdk`), sortie structurée par schéma, mise en cache du prompt, repli côté serveur sur refus (`fallbacks: "default"`).
+- **Passerelle** (`AiGateway`, décision 0057) : une requête déjà répondue (même empreinte : tâche, modèle, effort, version du prompt, consignes et profil, texte, schéma) n'est pas renvoyée. Avant l'envoi : pilote configuré, pas de pause demandée par Claude, limite non atteinte (40 appels par jour avec l'abonnement, 20 € par mois avec l'API, réglables). L'appel est écrit dans `ai_calls` avant de partir, sous un verrou, puis complété : statut, réponse telle que reçue, jetons, coût estimé en dollars et en euros, durée. Quand Claude demande d'attendre (limite de l'abonnement, 429, 529), aucun appel pendant 30 minutes.
+- **Prompts** versionnés dans `resources/prompts/` (`offer-analysis`, `alert-extraction`, `connection-check`), chacun avec son schéma JSON, le même pour les deux pilotes. Le profil maître est injecté au moment de l'appel, jamais écrit dans ces fichiers.
+- **Profil envoyé** (`ProfileDigest`, décision 0056) : une ligne numérotée par fait (`[S3]` compétence, `[E2.1]` réalisation, `[C5]` critère…), sans nom, téléphone, adresse, e-mail ni termes interdits.
+- **Validation** (`AnalysisValidator`) : schéma (`opis/json-schema`), lignes citées existantes, niveau du profil lu en base, écart au moins égal à la différence des niveaux, verdict conforme aux règles, score de 0 à 100. Une réponse invalide est marquée « invalide » dans le journal et redemandée une fois avec la liste des erreurs.
+- **Files** (décision 0058) : `queue:work redis --queue=default,ai` traite l'ingestion avant les analyses ; une tâche d'IA dispose de 660 secondes. Rien ne peut partir : l'offre reste « À analyser » ; deux réponses invalides ou trois erreurs : « Analyse en échec ». `php artisan ai:process-pending`, tous les quarts d'heure, remet en file ce qui attend dès qu'aucune limite ne bloque.
+- **Essai** : `php artisan ai:check` envoie une courte requête sans donnée personnelle par le pilote choisi et affiche la réponse, les jetons et le coût.
 
 ## Sécurité
 
@@ -295,7 +325,8 @@ Les tests utilisent un faux client, sans réseau. Chaque appel est journalisé a
 - Secrets dans `.env`, générés au premier lancement. Identifiants internes et identifiant Google stockés chiffrés dans n8n ; les workflows du dépôt n'en contiennent aucun (un test le vérifie).
 - Accès Gmail limité à la portée `gmail.modify`, la plus petite qui permette de poser un libellé : le workflow lit les e-mails de « Offres » et pose « Offres/traité », rien d'autre.
 - Le robot France Travail ne lit que des pages ouvertes aux robots par robots.txt, se nomme, et ne se connecte jamais à l'espace personnel.
-- n8n n'envoie aucune donnée d'usage à son éditeur (télémétrie désactivée).
+- n8n n'envoie aucune donnée d'usage à son éditeur (télémétrie désactivée) ; la CLI Claude Code non plus (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`).
+- À Claude ne partent que le texte des offres, le profil maître sans nom ni coordonnées, et le contenu des e-mails d'alerte d'une plateforme sans analyseur. Les tests ne joignent jamais Claude : jeton et clé vidés par `phpunit.xml`, faux pilotes dans `tests/TestCase.php`.
 - Hors du dépôt Git : `.env`, `storage/app/private/` (profil maître et CV), `backups/`, `DOCS/private/`, `tests/fixtures/emails/private/` (e-mails d'alerte réels).
 
 ## Sauvegardes
@@ -310,7 +341,7 @@ Le conteneur `scheduler` la lance chaque nuit à 3 h, et rattrape à la demi-heu
 
 ## Tests et documentation
 
-- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions, API d'ingestion et des passages, chaque filtre, analyseurs d'alertes, robot France Travail (sur des copies fictives des pages du site), workflows n8n (aucun identifiant, routes existantes). Les webhooks de n8n sont simulés (`Http::fake`).
+- Tests Pest (décision 0004) sur une base MySQL dédiée, `jobbrew_test` (décision 0012) : logique, commandes, accès au panneau, règles de l'installation Docker, complétude du journal des décisions, API d'ingestion et des passages, chaque filtre, analyseurs d'alertes, robot France Travail (sur des copies fictives des pages du site), workflows n8n (aucun identifiant, routes existantes), analyse par IA (validation, cache, plafond, budget, repli des e-mails), et les deux pilotes : la CLI simulée (`Process::fake`) et l'API par un faux client HTTP, avec la même analyse par les deux. Les webhooks de n8n sont simulés (`Http::fake`). Quand le profil maître réel est présent, un test vérifie qu'aucun de ses textes privés n'est dans un fichier versionné.
 - Les analyseurs se testent sur des copies anonymisées d'e-mails réels (`tests/fixtures/emails/`, décision 0036) ; les originaux restent dans un dossier ignoré par Git.
 - Tests navigateur avec le plugin de Pest, qui pilote le Chromium de Playwright : chaque écran et chaque parcours, sans erreur JavaScript.
 - `make docs` régénère le document 03 depuis la base de test (décision 0016), prend les captures d'écran (décision 0017) et produit les 7 PDF (décision 0015).
