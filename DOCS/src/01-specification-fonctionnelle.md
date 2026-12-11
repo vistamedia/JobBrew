@@ -252,7 +252,7 @@ Les offres « Oui » et « Peut-être » entrent dans le suivi au statut « À v
 
 ## Confidentialité et vitrine
 
-Le code est publié sur GitHub (dépôt public `vistamedia/JobBrew`) ; les données réelles restent sur l'ordinateur d'Emmanuel.
+Le code est publié sur GitHub (dépôt public `vistamedia/JobBrew`), sous licence GPL v3 (décision 0077) ; les données réelles restent sur l'ordinateur d'Emmanuel.
 
 - **Hors du dépôt** : le profil maître et les CV (`storage/app/private/`), les sauvegardes (`backups/`), le fichier `.env` et ses secrets, les e-mails d'alerte réels, la liste des termes interdits, qui contient des noms à ne pas publier. Les offres, dossiers et lettres réels ne quittent jamais la base. Le prénom d'Emmanuel et ses critères de recherche (lieux, contrats, salaire, mots-clés) peuvent être publiés (décision 0020).
 - **Démonstration** : `make seed-demo` charge un profil fictif (Camille Laurent, développeuse PHP à Lyon), des entreprises, des offres, des alertes, des passages, des candidatures et un dossier de réponse fictifs. Toutes les captures de la documentation et du README sont prises sur ces données, par les tests navigateur.

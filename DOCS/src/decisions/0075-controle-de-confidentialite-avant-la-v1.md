@@ -17,7 +17,7 @@ Sur les 15 commits de l'historique, avec les données réelles de l'ordinateur d
 - **Base réelle** : entreprises, intitulés et numéros des offres gardées, et des 2 519 entrées vues par le robot ; identifiants des e-mails d'alerte ; phrases des lettres réelles. Trois traces trouvées :
   - le nom d'une entreprise réelle dans un commentaire de `SearchResultsPage.php`, remplacé par « Taranis Data », l'entreprise fictive de la démonstration ;
   - le numéro d'une offre réelle de France Travail dans `tests/Unit/Robot/RobotsTxtTest.php`, remplacé par `DEMOW001`, le numéro des copies fictives ;
-  - l'identifiant Gmail d'un vrai e-mail d'alerte, cité en exemple dans le document 02 de deux commits (étape 3 et identité visuelle) et remplacé dès l'étape 4. Cet identifiant n'ouvre rien sans accès à la boîte d'Emmanuel et ne contient ni l'expéditeur ni le contenu de l'e-mail.
+  - l'identifiant Gmail d'un vrai e-mail d'alerte, cité en exemple dans le document 02 de deux commits (étape 3 et identité visuelle) et remplacé dès l'étape 4. Cet identifiant n'ouvre rien sans accès à la boîte d'Emmanuel et ne contient ni l'expéditeur, ni l'objet, ni le contenu de l'e-mail ; ses premiers chiffres codent seulement son heure d'arrivée.
 - **Secrets** : aucune valeur de `.env` (clés, mots de passe, secrets de n8n, jeton de l'abonnement Claude), aucun jeton aux formats connus (Anthropic, GitHub, Google, Telegram, clés privées).
 - **Captures et PDF** : prises et produits sur la démonstration fictive seulement (décision 0017).
 

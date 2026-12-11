@@ -4,7 +4,7 @@
 
 Assistant de recherche d'emploi : JobBrew surveille les offres ciblées plusieurs fois par jour, les conserve en entier, les trie, puis prépare pour chaque offre retenue un dossier de réponse avec plusieurs versions de lettre. **Il n'envoie jamais rien** : Emmanuel lit, corrige, valide et envoie lui-même.
 
-> **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. Five times a day, n8n reads the public France Travail job board (with a polite, self-identified robot that follows robots.txt, since France Travail withdrew its job-offers API) and the job-alert e-mails of a Gmail label. Laravel decides which pages to read, stores every offer in full, deduplicates it, spots reposted offers, applies hard filters, and asks Claude for an analysis: a requirement-by-requirement gap table checked against the owner's master profile, a verdict and a score. Its owner is notified of every matching offer (e-mail, Telegram or ntfy, sent by n8n). On request, Claude prepares a response file: what the recruiter is looking for, arguments backed by the profile, weak points, and two or three cover letters to choose, edit or rewrite with an instruction. The applications are then tracked up to the answer, with an export for France Travail, the French public employment service. A human validates and sends every application: the app never sends anything, and never reads LinkedIn, Welcome to the Jungle or Free-Work pages. The screenshots below use fictional data; every screen is covered by browser tests (Pest and Playwright), run by GitHub Actions on every push.
+> **English summary.** JobBrew is a local job-search assistant built with Laravel, Filament, n8n and Docker. Five times a day, n8n reads the public France Travail job board (with a polite, self-identified robot that follows robots.txt, since France Travail withdrew its job-offers API) and the job-alert e-mails of a Gmail label. Laravel decides which pages to read, stores every offer in full, deduplicates it, spots reposted offers, applies hard filters, and asks Claude for an analysis: a requirement-by-requirement gap table checked against the owner's master profile, a verdict and a score. Its owner is notified of every matching offer (e-mail, Telegram or ntfy, sent by n8n). On request, Claude prepares a response file: what the recruiter is looking for, arguments backed by the profile, weak points, and two or three cover letters to choose, edit or rewrite with an instruction. The applications are then tracked up to the answer, with an export for France Travail, the French public employment service. A human validates and sends every application: the app never sends anything, and never reads LinkedIn, Welcome to the Jungle or Free-Work pages. The screenshots below use fictional data; every screen is covered by browser tests (Pest and Playwright), run by GitHub Actions on every push. Free software, licensed under the GNU GPL v3.
 
 **État : V1 livrée** (huit étapes). Voir la [spécification fonctionnelle](DOCS/01-specification-fonctionnelle.pdf).
 
@@ -109,6 +109,10 @@ Pest pour la logique, et le plugin navigateur de Pest, qui pilote Playwright, po
 ## Technologies
 
 PHP 8.5, Laravel 13, Filament 5, MySQL 8.4, Redis, n8n, Docker, Claude (CLI Claude Code et SDK PHP d'Anthropic), Pest, Playwright, GitHub Actions.
+
+## Licence
+
+JobBrew est un logiciel libre, distribué sous la licence publique générale GNU, version 3 (GPL-3.0-only) : vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer, à condition de redistribuer vos versions sous la même licence, avec leur code source. Texte complet : [LICENSE](LICENSE).
 
 ## Contact
 

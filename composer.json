@@ -4,7 +4,7 @@
     "type": "project",
     "description": "Job search assistant: watches job offers and prepares application files, never sends anything.",
     "keywords": ["laravel", "filament", "n8n", "job-search"],
-    "license": "proprietary",
+    "license": "GPL-3.0-only",
     "require": {
         "php": "^8.5",
         "anthropic-ai/sdk": "^1.20",

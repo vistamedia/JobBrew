@@ -44,5 +44,5 @@ Option A. Dans le PDF 04, le badge devient le lien « Intégration continue » (
 
 ## Conséquences
 
-- La licence reste `proprietary` dans `composer.json`, sans fichier `LICENSE`, tant qu'Emmanuel ne l'a pas choisie : le cahier la range dans « Ce qu'Emmanuel fournit ». Sans licence, le code est lisible mais aucun droit de réutilisation n'est accordé.
+- La licence reste `proprietary` dans `composer.json`, sans fichier `LICENSE`, tant qu'Emmanuel ne l'a pas choisie : le cahier la range dans « Ce qu'Emmanuel fournit ». Sans licence, le code est lisible mais aucun droit de réutilisation n'est accordé. Emmanuel l'a choisie ensuite : la GPL v3 (décision 0077).
 - Retour en arrière facile.
