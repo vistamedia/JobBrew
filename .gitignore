@@ -3,6 +3,8 @@
 .env.backup
 .env.production
 .claude/settings.local.json
+# Google OAuth client file downloaded from Google Cloud (holds the client secret)
+client_secret*.json
 
 # Private data (real profile, CVs, private specs) and backups
 storage/app/private/

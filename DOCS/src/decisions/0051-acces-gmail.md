@@ -37,3 +37,9 @@ Option A.
 
 - Le guide d'installation détaille la création du client OAuth (URI de redirection `http://127.0.0.1:8461/rest/oauth2-credential/callback`) et la connexion dans n8n.
 - Retour en arrière facile : changer la portée de l'identifiant.
+
+## Complément du 2026-12-11 : écran de consentement
+
+Pour publier l'application « En production », Google demande une page d'accueil, des règles de confidentialité et un domaine autorisé. Emmanuel a choisi le dépôt public GitHub : page d'accueil `https://github.com/vistamedia/JobBrew` (le README), règles de confidentialité `PRIVACY.md` sur la branche `main`, domaine autorisé `github.com`. Ces deux fichiers ne doivent être ni renommés ni supprimés, et le dépôt doit rester public. `PRIVACY.md` décrit exactement ce que fait le workflow : lecture de « Offres », pose de « Offres/traité », rien d'autre ; il mentionne aussi l'envoi du texte des offres à Claude (étape 5).
+
+Autre possibilité écartée : une page hébergée ailleurs (GitHub Pages, site personnel), qui serait une adresse de plus à tenir à jour sans rien apporter à un outil à un seul utilisateur.

@@ -165,8 +165,9 @@ from:(jobalerts-noreply@linkedin.com OR free-work.com) -from:(profile@free-work.
 1. Créer un projet, par exemple « JobBrew ».
 2. « API et services » > « Bibliothèque » : activer l'**API Gmail**.
 3. « Google Auth Platform » (écran de consentement OAuth) : type d'utilisateur **Externe**, nom de l'application « JobBrew », votre adresse e-mail ; dans « Accès aux données », ajouter la seule portée `https://www.googleapis.com/auth/gmail.modify`.
-4. « Audience » : **publier l'application** (« En production »), sans demander de validation. En mode « Test », Google coupe l'autorisation au bout de 7 jours.
-5. « Clients » : créer un **ID client OAuth** de type « Application Web », avec l'URI de redirection autorisée `http://127.0.0.1:8461/rest/oauth2-credential/callback`. Noter l'ID client et le code secret du client.
+4. « Branding » : Google demande une page d'accueil, des règles de confidentialité et un domaine autorisé avant de publier. Pour ce dépôt : `https://github.com/vistamedia/JobBrew`, `https://github.com/vistamedia/JobBrew/blob/main/PRIVACY.md` et `github.com`. Ne renommez pas `README.md` ni `PRIVACY.md`, et gardez le dépôt public (décision 0051). Si vous installez votre propre copie, indiquez votre dépôt et vos propres règles.
+5. « Audience » : **publier l'application** (« En production »), sans demander de validation. En mode « Test », Google coupe l'autorisation au bout de 7 jours.
+6. « Clients » : créer un **ID client OAuth** de type « Application Web », avec l'URI de redirection autorisée `http://127.0.0.1:8461/rest/oauth2-credential/callback` (dans « URI de redirection autorisés », pas dans « Origines JavaScript »). Google n'affiche le code secret qu'à la création : télécharger le fichier JSON (`client_secret_….json`) et le garder hors du dossier du projet. Le `.gitignore` l'exclut par sécurité.
 
 **Dans n8n** (http://127.0.0.1:8461)
 

@@ -2,31 +2,32 @@
 
 Dernière mise à jour : 11 décembre 2026
 
-JobBrew est un outil personnel de veille sur les offres d'emploi, utilisé uniquement par son auteur, Emmanuel Danan (emmanuel.danan@gmail.com). Il n'a pas d'autres utilisateurs.
+JobBrew est un outil personnel de recherche d'emploi, utilisé uniquement par son auteur, Emmanuel Danan (emmanuel.danan@gmail.com). Il tourne sur son ordinateur et n'a pas d'autres utilisateurs.
 
-## Données consultées
+## Données Gmail consultées
 
-Avec l'autorisation de son auteur, JobBrew accède à son compte Gmail via les API Google, avec la portée `https://www.googleapis.com/auth/gmail.modify`. Il s'en sert pour :
+Avec l'autorisation de son auteur, JobBrew accède à son compte Gmail par les API Google, avec la portée `https://www.googleapis.com/auth/gmail.modify`. Il s'en sert uniquement pour :
 
-- lire les e-mails d'alertes d'offres d'emploi ;
-- les classer avec des libellés ;
-- préparer des brouillons, qui ne sont jamais envoyés sans validation manuelle.
+- lire les e-mails d'alertes d'offres d'emploi rangés sous le libellé « Offres » ;
+- ajouter le libellé « Offres/traité » à chacun de ces e-mails une fois qu'il est enregistré.
+
+Il ne lit pas les autres e-mails du compte. Il n'envoie aucun e-mail, ne crée aucun brouillon, et ne supprime ni ne déplace aucun message. La portée `gmail.modify` est la plus petite qui permette d'ajouter un libellé.
 
 ## Stockage et traitement
 
-Les données sont traitées et stockées uniquement sur l'ordinateur personnel de l'auteur, dans des conteneurs Docker (application Laravel et serveur n8n). Aucun serveur externe ne les héberge.
+Les e-mails lus sont conservés en entier, avec les offres qu'ils contiennent, dans une base de données sur l'ordinateur de l'auteur, dans des conteneurs Docker (application Laravel et serveur n8n). Aucun serveur externe ne les héberge.
 
-Pour analyser une offre ou rédiger un brouillon, des extraits d'e-mails peuvent être envoyés à un service d'intelligence artificielle tiers, par son API, et uniquement pour ce traitement.
+Pour analyser une offre et préparer une réponse, JobBrew envoie le texte de l'offre, y compris quand il vient d'un e-mail d'alerte, à Claude, le service d'intelligence artificielle d'Anthropic, uniquement pour ce traitement. Ces données ne servent pas à entraîner des modèles d'intelligence artificielle.
 
 ## Partage
 
-Les données ne sont ni vendues, ni louées, ni partagées à des fins publicitaires. Elles ne sont transmises à aucun autre tiers que ceux mentionnés ci-dessus.
+Les données ne sont ni vendues, ni louées, ni partagées à des fins publicitaires. Elles ne sont transmises à aucun autre tiers qu'Anthropic, pour le traitement décrit ci-dessus.
 
 L'utilisation des informations reçues des API Google, et leur transfert vers toute autre application, respectent le [Règlement sur les données utilisateur des services d'API Google](https://developers.google.com/terms/api-services-user-data-policy), y compris les exigences d'utilisation limitée (Limited Use).
 
 ## Conservation et suppression
 
-Les données restent en local aussi longtemps que l'outil en a besoin pour la recherche d'emploi, puis elles sont supprimées. On peut révoquer à tout moment l'accès de JobBrew au compte Google sur https://myaccount.google.com/permissions.
+JobBrew conserve les e-mails et les offres en entier tant que son auteur s'en sert pour sa recherche d'emploi ; l'auteur peut les effacer à tout moment. L'accès de JobBrew au compte Google se révoque à tout moment sur https://myaccount.google.com/permissions.
 
 ## Contact
 
