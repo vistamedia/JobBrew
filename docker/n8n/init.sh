@@ -25,15 +25,23 @@ log() {
 
 # n8n 3 creates its data encryption key at its first start, and the import
 # commands refuse to run before it exists: on a new volume, start n8n once, on
-# another port so the health check of the container does not see it.
+# another port so the health check of the container does not see it (not 5679,
+# the port of its task broker).
+# /healthz answers before n8n has created all its keys: wait for the end of its
+# start ("Editor is now accessible"), at most 60 seconds more.
 if [ ! -f "${STATE}/seeded" ]; then
     log "First start: starting n8n once to create its encryption key..."
-    N8N_PORT=5679 n8n start > "${TMP}/first-start.log" 2>&1 &
+    N8N_PORT=5690 n8n start > "${TMP}/first-start.log" 2>&1 &
     first_pid=$!
     seeded=0
+    healthy_since=""
 
-    for _ in $(seq 1 120); do
-        if wget -qO /dev/null http://127.0.0.1:5679/healthz 2>/dev/null; then
+    for tick in $(seq 1 150); do
+        if [ -z "${healthy_since}" ] && wget -qO /dev/null http://127.0.0.1:5690/healthz 2>/dev/null; then
+            healthy_since="${tick}"
+        fi
+
+        if [ -n "${healthy_since}" ] && { grep -q "Editor is now accessible" "${TMP}/first-start.log" || [ $((tick - healthy_since)) -ge 30 ]; }; then
             seeded=1
             break
         fi
@@ -70,7 +78,12 @@ else
             ];
             process.stdout.write(JSON.stringify(credentials));
         ' > "${TMP}/internal.json"
-        n8n import:credentials --input="${TMP}/internal.json"
+        if ! n8n import:credentials --input="${TMP}/internal.json"; then
+            # No encryption key yet: start n8n once more at the next start of the container.
+            rm -f "${STATE}/seeded"
+            log "Credentials not imported: n8n will be prepared again at the next start."
+            exit 1
+        fi
         rm -f "${TMP}/internal.json"
         echo "${internal_hash}" > "${STATE}/internal-credentials"
         log "Internal credentials imported."

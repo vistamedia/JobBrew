@@ -193,7 +193,7 @@ flowchart LR
 
 Au démarrage du conteneur n8n, `docker/n8n/init.sh` :
 
-1. la première fois seulement, démarre n8n une fois pour qu'il crée sa clé de chiffrement (les commandes d'import la demandent) ;
+1. la première fois seulement, démarre n8n une fois, sur un port à part et jusqu'à la fin de son démarrage, pour qu'il crée sa clé de chiffrement (les commandes d'import la demandent) ; si l'import échoue, ce premier démarrage est refait au démarrage suivant ;
 2. crée les identifiants internes depuis `.env` : « API JobBrew (Laravel) » (jeton Bearer) et « Secret des webhooks JobBrew » (en-tête), de nouveau quand un secret change ;
 3. crée une fois l'identifiant « Gmail (JobBrew) », vide, limité à la portée `gmail.modify` (décision 0051) ;
 4. importe les workflows au premier démarrage et quand leurs fichiers changent, puis publie « JobBrew — Passage ».

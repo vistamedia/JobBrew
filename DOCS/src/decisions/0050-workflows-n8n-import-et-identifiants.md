@@ -49,4 +49,5 @@ Option A. Les identifiants France Travail ne sont pas créés : l'API n'est plus
 
 - Les variables `N8N_API_TOKEN` et `N8N_WEBHOOK_SECRET` passent au conteneur n8n sous d'autres noms (`JOBBREW_…`), pour ne pas entrer en conflit avec les réglages de n8n.
 - Un test vérifie que les workflows ne contiennent aucun identifiant et n'appellent que des routes de l'API.
+- Correction du 11/12/2026 (étape 5), révélée par la vérification depuis un clone neuf : le premier démarrage de n8n était arrêté dès que `/healthz` répondait, avant la création de sa clé de chiffrement des données, et sur le port 5679, celui de son « task broker ». Il tourne désormais sur le port 5690 jusqu'à la fin de son démarrage (« Editor is now accessible », 60 secondes au plus après `/healthz`) ; si l'import des identifiants échoue malgré tout, le premier démarrage est refait au démarrage suivant du conteneur.
 - Retour en arrière moyen : retirer le script et importer à la main.
