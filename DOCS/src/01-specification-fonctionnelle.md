@@ -191,18 +191,18 @@ Filament est le poste de travail d'Emmanuel, en français, avec un seul compte.
 | Écran | Contenu | Actions |
 | --- | --- | --- |
 | Connexion | Adresse e-mail et mot de passe ; ni inscription ni « mot de passe oublié » | Se connecter |
-| Tableau de bord | Dernier passage (heure, statut, nouvelles offres) et prochain horaire ; à venir : nouvelles offres depuis la veille par verdict, candidatures par statut, relances dues | Lancer un passage |
+| Tableau de bord | Dernier passage (heure, statut, nouvelles offres) et prochain horaire ; nouvelles offres depuis la veille par verdict ; candidatures par statut ; relances dues | Lancer un passage ; chaque nombre ouvre la liste filtrée |
+| Candidatures | Suivi par statut, en liste et en tableau Kanban ; offre, verdict, lettre choisie, CV, dates d'envoi et de relance (relance due en rouge), notes ; juste sous le tableau de bord dans le menu, avec le nombre de relances dues | Changer de statut (date et note), marquer envoyée, notes, glisser une carte d'une colonne à l'autre, ouvrir le dossier de l'offre, exporter les démarches en CSV |
 | Offres | Liste triée par date puis score ; filtres verdict, statut, source, période, offres recyclées, écartées | Ouvrir l'offre, saisir une offre, coller l'offre complète, relancer l'analyse, écarter, restaurer |
-| Fiche offre | Verdict et raison, tableau exigence / niveau demandé / niveau d'Emmanuel / preuve / écart, critères, texte intégral et ses versions, e-mail ou réponse API d'origine, sources où l'offre apparaît. Onglet « Dossier de réponse » | Coller l'offre complète, relancer l'analyse, préparer le dossier, régénérer une version avec une consigne, choisir, modifier, copier une version, télécharger le CV recommandé, valider, marquer envoyée |
+| Fiche offre | Onglet « Offre et analyse » : verdict et raison, tableau exigence / niveau demandé / niveau d'Emmanuel / preuve / écart, critères, texte intégral et ses versions, e-mail ou réponse API d'origine, sources où l'offre apparaît. Onglet « Dossier de réponse » : candidature et son historique, lecture de l'offre, arguments et preuves, points faibles, versions de lettre côte à côte, recommandation | Coller l'offre complète, relancer l'analyse, préparer le dossier, régénérer une version avec une consigne, choisir, modifier, copier une version, télécharger le CV recommandé, valider, marquer envoyée, changer de statut |
 | E-mails d'alerte | E-mails reçus, comment chacun a été lu, offres extraites, texte, code HTML et en-têtes (jamais rendus) | Ouvrir |
-| Candidatures | Suivi par statut, en liste et en tableau Kanban ; dates d'envoi et de relance ; notes | Changer de statut, exporter les démarches en CSV |
 | Profil maître | Compétences et niveaux, expériences, critères, filtres, termes interdits, versions du CV ; historique des modifications | Modifier ; chaque modification garde la version précédente, qui peut être comparée et restaurée |
 | Passages | Journal des passages, compteurs par source, verdicts des nouvelles offres, robot France Travail, e-mails, erreurs, offres vues par le robot avec la raison de leur lecture | Lancer un passage, relancer un passage en échec ou partiel |
 | Notifications | Alertes, résumés, relances et limites de l'IA envoyés, avec leur texte et la réponse de chaque canal ; filtres par type et statut | Envoyer un essai, envoyer maintenant (notification en attente), renvoyer sur les canaux en échec |
 | Recherches France Travail | Lieu, rayon, domaine, contrats, mots-clés et mots larges de chaque recherche | Créer, modifier, désactiver |
 | Paramètres | Horaires et jours de passage, canaux de notification et leurs adresses, plage silencieuse, pilote et modèle d'IA, budget mensuel, plafond d'appels par jour, seuils d'offre recyclée, consommation du mois | Modifier, envoyer une notification d'essai |
 
-- « Marquer envoyée » enregistre la date d'envoi et calcule la relance à 10 jours. Rien n'est envoyé par l'application.
+- « Marquer envoyée » enregistre la date d'envoi et calcule la relance à 10 jours (délai lu dans le profil maître), deux dates modifiables. Rien n'est envoyé par l'application.
 - L'export CSV des démarches contient : date, entreprise, poste, lien, source, statut. Il sert de justificatif pour France Travail.
 
 ## Dossier de réponse
@@ -219,12 +219,43 @@ Règles de chaque lettre : 150 à 200 mots, vouvoiement, ton direct et sobre, si
 
 Après chaque génération, l'application cherche les termes interdits du profil maître. S'il en trouve, la fiche affiche un avertissement et la lettre n'est pas proposée à la copie avant correction.
 
+**Préparation** (décisions 0066 et 0067)
+
+- « Préparer le dossier » n'existe que pour une offre « Oui » ou « Peut-être », analysée et non écartée. Claude reçoit l'offre, son analyse (exigences numérotées R1, R2…, critères, verdict) et le profil maître numéroté, avec en plus l'accroche, les règles d'écriture des lettres et les versions du CV ; jamais le nom, les coordonnées ni les termes interdits. La signature des lettres, lue dans le profil, est ajoutée par l'application.
+- La préparation prend une à deux minutes, en file d'attente : l'onglet « Dossier de réponse » le dit et se met à jour seul. Si aucun appel à Claude ne peut partir (pilote non configuré, plafond du jour, budget du mois, pause demandée par Claude), rien n'est demandé et la raison s'affiche.
+- La réponse est vérifiée avant d'être gardée : 4 à 6 arguments, chacun sur une exigence de l'offre et prouvé par des lignes du profil qui existent ; un point faible pour chaque écart de l'analyse ; 2 ou 3 lettres aux angles différents, chacune de 150 à 200 mots signature comprise (longueur lue dans le profil), avec ses arguments, ses avantages, ses inconvénients et son lecteur ; une lettre et une version du CV recommandées qui existent. Une réponse qui ne respecte pas ces règles est redemandée une fois, avec la liste des erreurs ; une seconde réponse invalide fait échouer la préparation, avec la raison.
+- Un point faible sur une exigence à écart net est marqué « À vérifier : pouvez-vous tenir le poste sur ce point ? ».
+- Un nouveau dossier ne remplace jamais le précédent : un sélecteur permet de relire les anciens.
+
+**Versions de lettre** (décision 0068)
+
+- **Choisir** : une seule version choisie par offre ; son texte final est copié dans la candidature.
+- **Modifier** : le texte modifié remplace celui de Claude pour la copie et la candidature ; le texte de Claude reste gardé, et vider le champ le rétablit. Le nombre de mots s'affiche, en rouge hors des bornes du profil.
+- **Régénérer** : Claude réécrit la version, telle qu'Emmanuel la voit, selon une consigne (« plus court », « insiste sur la relation client ») ; la nouvelle version s'ajoute au dossier avec sa consigne, sa date et la version d'origine.
+- **Copier** : le texte final, signature comprise, va dans le presse-papiers.
+- **Termes interdits** : cherchés sans majuscules ni accents, par mots entiers, à chaque affichage, avec la liste du moment. Une version qui en contient affiche l'avertissement ; ni « Copier » ni « Choisir » ne sont proposés avant correction, et « Valider » refuse une lettre choisie qui en contient.
+
+## Suivi des candidatures
+
+Les offres « Oui » et « Peut-être » entrent dans le suivi au statut « À valider » dès leur analyse ; une lettre choisie pour une autre offre l'y fait entrer aussi (décisions 0069 à 0071).
+
+| Statut | Comment on y arrive |
+| --- | --- |
+| À valider | Analyse « Oui » ou « Peut-être », ou lettre choisie |
+| Validée | « Valider » : Emmanuel approuve la lettre choisie et le CV qu'il enverra (le CV recommandé par défaut) |
+| Envoyée | « Marquer envoyée » : date d'envoi, et date de relance calculée, toutes deux modifiables ; rien n'est envoyé |
+| Relancée, Entretien, Refus, Abandonnée | « Changer de statut », ou carte glissée dans le tableau Kanban |
+
+- Chaque changement de statut est gardé avec sa date (réglable) et une note facultative : c'est l'historique de la candidature, affiché dans l'onglet « Dossier de réponse ». Un retour en arrière est permis ; l'historique garde tout.
+- Les relances du matin listent les candidatures « Envoyée » dont la date de relance est atteinte, tant qu'elles restent « Envoyée » ; « Relancée » ou tout autre statut les arrête.
+- **Export des démarches** : un fichier CSV pour Excel en français (point-virgule, accents gardés), une ligne par démarche faite sur une candidature envoyée (envoi, relance, entretien, refus, abandon), de la plus ancienne à la plus récente, sur une période au choix ; colonnes date, entreprise, poste, lien, source, statut.
+
 ## Parcours d'Emmanuel
 
 - **Chaque jour** : il reçoit une alerte pour chaque offre « Oui », ouvre le tableau de bord, parcourt les nouvelles offres par verdict et écarte celles qui ne l'intéressent pas.
 - **Offre d'alerte « À compléter »** : il ouvre le lien d'origine dans son navigateur, copie le texte et le colle dans la fiche ; l'analyse se lance.
-- **Candidature** : il prépare le dossier de réponse, compare les versions, en choisit une, la modifie ou la régénère avec une consigne, télécharge le CV recommandé, valide, envoie lui-même sa candidature, puis la marque envoyée.
-- **Suivi** : chaque matin, les relances dues arrivent ; il met à jour les statuts et exporte ses démarches pour France Travail.
+- **Candidature** : il prépare le dossier de réponse, lit les points faibles, compare les versions, en choisit une, la modifie ou la régénère avec une consigne, la copie, télécharge le CV recommandé, valide, envoie lui-même sa candidature, puis la marque envoyée.
+- **Suivi** : chaque matin, les relances dues arrivent ; il relance lui-même, passe la candidature en « Relancée », note les entretiens et les réponses, et exporte ses démarches pour France Travail au moment de son actualisation.
 
 ## État de réalisation
 
@@ -236,17 +267,19 @@ Après chaque génération, l'application cherche les termes interdits du profil
 | 4. Workflows n8n | Passages planifiés et manuels, robot France Travail, Gmail, rattrapage, journal des passages | Livrée |
 | 5. Analyse IA | Pilotes `claude_code` et `anthropic_api`, analyse et tableau des écarts, verdicts, scores, journal, budget et plafond, repli IA des e-mails | Livrée |
 | 6. Notifications | Alertes, résumés, relances, limites de l'IA, plage silencieuse, canaux e-mail, Telegram et ntfy | Livrée |
-| 7. Dossier de réponse et suivi | Dossiers, versions de lettre, candidatures, export CSV | À venir |
+| 7. Dossier de réponse et suivi | Dossiers, versions de lettre, termes interdits, candidatures en liste et en Kanban, historique, export CSV, tableau de bord complet | Livrée |
 | 8. Vitrine | README, captures, intégration continue | À venir |
 
-À l'étape 6, sont en service :
+À l'étape 7, sont en service :
 
-- la connexion, et un tableau de bord avec le dernier passage ;
+- la connexion, et un tableau de bord avec le dernier passage, les nouvelles offres par verdict, les candidatures par statut et les relances dues ;
 - les écrans du profil maître et leur historique ;
 - les passages : planifiés cinq fois par jour, manuels, de rattrapage ; le robot du site de France Travail ; la lecture des alertes Gmail ; le journal des passages, avec les verdicts des nouvelles offres ;
 - la conservation intégrale, la normalisation, le dédoublonnage, les republications, les six filtres rédhibitoires, les analyseurs LinkedIn et Free-Work, et le repli IA pour les autres plateformes ;
 - l'analyse par Claude des offres complètes, par l'abonnement ou par l'API : tableau des écarts, verdict, raison, score, entrée dans le suivi « À valider » des offres « Oui » et « Peut-être » ; le journal des appels, le plafond par jour et le budget par mois ;
 - les notifications : alerte pour chaque nouvelle offre « Oui », résumé de passage, relances du matin, limites de l'IA, plage silencieuse ; par e-mail, Telegram ou ntfy, envoyées par n8n ; leur journal et l'essai des réglages ;
-- les écrans « Offres » (liste, fiche avec le tableau des écarts, saisie, collage du texte complet, relance de l'analyse), « E-mails d'alerte », « Passages », « Notifications », « Recherches France Travail » et « Paramètres » (dont l'IA, la consommation du mois et les notifications).
+- le dossier de réponse, préparé par Claude à la demande : lecture de l'offre, arguments prouvés, points faibles, deux ou trois versions de lettre côte à côte à choisir, modifier, copier ou régénérer avec une consigne, contrôle des termes interdits, lettre et CV recommandés ;
+- le suivi des candidatures : valider, marquer envoyée (relance calculée), changer de statut, historique daté, liste et tableau Kanban, export CSV des démarches ;
+- les écrans « Candidatures » (liste et tableau), « Offres » (liste, fiche en deux onglets : offre et analyse, dossier de réponse ; saisie, collage du texte complet, relance de l'analyse), « E-mails d'alerte », « Passages », « Notifications », « Recherches France Travail » et « Paramètres » (dont l'IA, la consommation du mois et les notifications).
 
-Les e-mails partent par le serveur SMTP réglé dans n8n : Mailpit (`127.0.0.1:8462`) tant qu'Emmanuel n'y a pas mis le sien. Les relances ne concernent que des candidatures marquées « Envoyée », ce que l'écran des candidatures permettra à l'étape 7.
+Les e-mails partent par le serveur SMTP réglé dans n8n : Mailpit (`127.0.0.1:8462`) tant qu'Emmanuel n'y a pas mis le sien.

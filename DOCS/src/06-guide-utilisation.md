@@ -16,11 +16,15 @@ Ouvrir http://127.0.0.1:8460 dans le navigateur de l'ordinateur, puis saisir l'a
 
 ## Tableau de bord
 
-Après la connexion, le tableau de bord s'ouvre. L'encart « Dernier passage » donne son heure, son statut, les nouvelles offres de France Travail et des alertes e-mail, et le prochain horaire. **Lancer un passage** en déclenche un tout de suite.
+Après la connexion, le tableau de bord s'ouvre :
+
+- **Dernier passage** : son heure, son statut, les nouvelles offres de France Travail et des alertes e-mail, et le prochain horaire. **Lancer un passage** en déclenche un tout de suite.
+- **Nouvelles offres depuis hier**, par verdict (« Oui », « Peut-être », « À compléter », « Non », « À analyser »), hors offres écartées ;
+- **Candidatures** par statut, et les **relances dues** : chaque candidature envoyée dont la date de relance est atteinte, avec un lien vers son dossier.
+
+Chaque nombre ouvre la liste filtrée.
 
 ![Tableau de bord](images/tableau-de-bord.png)
-
-Il affichera aussi, aux étapes suivantes, les nouvelles offres par verdict, les candidatures par statut et les relances dues.
 
 ## Veille : les offres
 
@@ -43,7 +47,7 @@ Le menu « Veille » > « Offres » liste les offres, les plus récentes d'abord
 
 ### Lire une fiche
 
-Un clic sur une ligne ouvre la fiche de l'offre.
+Un clic sur une ligne ouvre la fiche de l'offre, en deux onglets : **Offre et analyse**, décrit ici, et **Dossier de réponse** (voir « Candidatures » plus bas).
 
 ![Fiche d'une offre republiée](images/offre-fiche.png)
 
@@ -98,6 +102,76 @@ La colonne « Lecture » dit comment chaque e-mail a été lu : par l'analyseur 
 ![Un e-mail d'alerte et ses offres](images/e-mail-alerte.png)
 
 La fiche d'un e-mail montre les offres qui en sont tirées, son texte, son code HTML et ses en-têtes. Le code HTML s'affiche comme du texte : l'e-mail n'est jamais rendu, ses images de suivi ne se chargent pas.
+
+## Candidatures
+
+JobBrew prépare la réponse et suit la candidature ; **vous l'envoyez vous-même**. Une offre « Oui » ou « Peut-être » entre dans le suivi au statut « À valider » dès son analyse.
+
+### Préparer un dossier de réponse
+
+Dans la fiche d'une offre « Oui » ou « Peut-être », **Préparer le dossier** (en haut de la fiche, ou dans l'onglet « Dossier de réponse ») demande à Claude un dossier pour réfléchir avant d'écrire. Comptez une à deux minutes : l'onglet le dit, puis se met à jour tout seul. L'appel compte dans le plafond du jour ou le budget du mois ; si aucun appel ne peut partir, la raison s'affiche et rien n'est demandé.
+
+![Onglet « Dossier de réponse »](images/dossier-onglet.png)
+
+L'onglet présente, de haut en bas :
+
+- **Candidature** : son statut, la lettre choisie, le CV retenu, les dates de validation, d'envoi et de relance, vos notes, et l'historique daté de chaque changement ;
+- **Dossier de réponse** : quand et par quel modèle il a été préparé, ce qu'il contient ; le badge « Offre ancienne ou recyclée » s'il y a lieu ; un sélecteur pour relire un dossier précédent (un nouveau dossier ne remplace jamais l'ancien : **Préparer un nouveau dossier**) ;
+- **Lecture de l'offre** : ce que le recruteur cherche, attentes écrites (avec le passage de l'offre) ou sous-entendues, le lecteur probable (RH, responsable technique, dirigeant de PME) et ce qui compte le plus pour lui ;
+- **Arguments** : quatre à six, chacun relié à une exigence de l'offre (R1, R2… comme dans le tableau des écarts) et prouvé par des lignes du profil maître, avec sa force (forte, moyenne, faible) ;
+- **Points faibles** : chaque écart de l'analyse, avec la parade possible ou le conseil de ne pas l'aborder. Un écart net est marqué en rouge « À vérifier : pouvez-vous tenir le poste sur ce point ? » ;
+- **Versions de lettre**, puis **Recommandation** : voir ci-dessous.
+
+![Points faibles d'un dossier](images/dossier-points-faibles.png)
+
+Claude ne reçoit ni votre nom ni vos coordonnées : la signature des lettres, lue dans « Critères et textes » > « Écriture », est ajoutée par JobBrew. Chaque réponse est vérifiée (arguments prouvés, écarts repris, longueur des lettres) ; une réponse qui ne respecte pas les règles est redemandée une fois, puis la préparation échoue avec la raison.
+
+### Choisir, modifier, copier une version
+
+Les deux ou trois versions de lettre sont côte à côte, chacune construite sur un angle différent, avec le lecteur pour lequel elle marche le mieux, les arguments qu'elle met en avant, le passage de l'offre sur lequel elle s'appuie, ses avantages et ses inconvénients, et son nombre de mots, signature comprise (en rouge hors des 150 à 200 mots du profil).
+
+![Versions de lettre côte à côte](images/dossier-versions.png)
+
+- **Choisir** : la version devient celle de la candidature (une seule par offre) ; son texte est copié dans la candidature.
+- **Modifier** : votre texte remplace celui de Claude pour la copie et la candidature ; celui de Claude reste gardé, et vider le champ le rétablit. Le badge « Modifiée » le signale.
+- **Copier** : met la lettre, signature comprise, dans le presse-papiers, prête à coller dans un e-mail ou un formulaire.
+- **Régénérer** : Claude réécrit la version, telle que vous la voyez, selon une consigne : « Plus court », « Insiste sur la relation client »… La nouvelle version s'ajoute à la suite, avec sa consigne ; l'ancienne est gardée.
+- **Termes interdits** : si une version contient un terme de votre liste (« Critères et textes » > « Interdits »), un avertissement rouge le nomme, et « Copier » et « Choisir » laissent place à « Corrigez d'abord » : corrigez avec « Modifier ».
+
+![Régénérer une version avec une consigne](images/dossier-regenerer.png)
+
+La **Recommandation** donne la version conseillée et pourquoi, et la version du CV à envoyer (développeur, PME ou ATS selon le poste), avec **Télécharger le CV recommandé**.
+
+### Valider et marquer envoyée
+
+Dans la section « Candidature » de l'onglet :
+
+- **Valider** : vous approuvez la lettre choisie et choisissez le CV que vous enverrez (le CV recommandé par défaut). Une lettre qui contient un terme interdit est refusée.
+- Envoyez vous-même votre candidature, puis **Marquer envoyée** : la date d'envoi (maintenant par défaut) et la date de relance, calculée à 10 jours (délai réglable dans « Critères et textes » > « Formation et suivi »), toutes deux modifiables, et une note facultative (« par le formulaire du site »).
+- **Changer de statut** : relancée, entretien, refus, abandonnée…, à une date donnée, avec une note.
+
+![Marquer une candidature envoyée](images/candidature-envoyee.png)
+
+### Suivre les candidatures
+
+Le menu « Candidatures », juste sous le tableau de bord, liste toutes les candidatures ; son badge rouge compte les relances dues.
+
+![Liste des candidatures](images/candidatures-liste.png)
+
+- Colonnes : l'offre et l'entreprise, le statut, le verdict, la lettre choisie, le CV, les dates d'envoi et de relance (« Relance due » en rouge), vos notes.
+- Filtres : par statut, et « Relance due ».
+- Une ligne ouvre l'onglet « Dossier de réponse » de l'offre ; **Marquer envoyée**, **Changer de statut** et **Notes** sont sur chaque ligne.
+- Chaque matin, les relances dues arrivent aussi par notification ; une fois la relance faite, passez la candidature en « Relancée » : elle ne revient plus.
+
+**Tableau Kanban** présente les mêmes candidatures en colonnes, une par statut. Glissez une carte d'une colonne à l'autre pour changer son statut (vers « Envoyée », JobBrew demande les dates d'envoi et de relance), ou utilisez le menu « Déplacer vers… » de la carte. Un clic sur l'intitulé ouvre le dossier.
+
+![Tableau Kanban des candidatures](images/candidatures-kanban.png)
+
+### Exporter les démarches
+
+**Exporter les démarches**, en haut de la liste ou du tableau, télécharge un fichier CSV qui sert de justificatif pour France Travail : une ligne par démarche faite sur une candidature envoyée (envoi, relance, entretien, refus, abandon), de la plus ancienne à la plus récente, avec la date, l'entreprise, le poste, le lien, la source et le statut. Choisissez une période (par exemple le mois de votre actualisation), ou laissez les dates vides pour tout exporter. Le fichier s'ouvre tel quel dans Excel ou LibreOffice.
+
+![Exporter les démarches](images/candidatures-export.png)
 
 ## Veille : les passages
 
@@ -238,16 +312,9 @@ Le menu « Réglages » > « Paramètres » règle :
   - le **modèle**, avec ses prix publics (Claude Opus 5.5 par défaut), et l'**effort** (moyen par défaut) ;
   - le **plafond d'appels par jour** avec l'abonnement (40), qui protège les limites partagées avec votre usage habituel de Claude ;
   - le **budget mensuel** avec l'API (20 €) ;
-  - la **consommation du mois** : appels à Claude, dont analyses et e-mails lus par l'IA, jetons, coût estimé, dépense de l'API sur le budget, appels du jour sur le plafond ;
+  - la **consommation du mois** : appels à Claude, dont analyses, e-mails lus par l'IA, dossiers et lettres, jetons, coût estimé, dépense de l'API sur le budget, appels du jour sur le plafond ;
   - l'**état** : quel pilote est configuré, et pourquoi aucun appel ne part, le cas échéant.
   Une fois le plafond ou le budget atteint, les appels s'arrêtent ; les offres attendent et reprennent seules le lendemain, le mois suivant, ou dès que la limite est relevée.
 - **Republications et offres recyclées** : le seuil de similarité au-dessus duquel deux textes désignent la même offre (90 %), et les seuils du badge « Ancienne ou recyclée » (60 jours en ligne, 3 republications).
 
 ![Paramètres](images/parametres.png)
-
-## À venir
-
-| Tâche | Étape |
-| --- | --- |
-| Préparer un dossier de réponse, choisir et modifier une version de lettre | 7 |
-| Suivre les candidatures, marquer envoyée, exporter les démarches | 7 |

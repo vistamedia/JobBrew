@@ -1,0 +1,208 @@
+[
+    {
+        "offer": "DEMO0002",
+        "notice": "Dossier fictif, écrit à la main pour la démonstration et les captures (profil de Camille Laurent) ; il passe par le même validateur qu'une réponse de Claude.",
+        "days_ago": 1,
+        "time": "18:05",
+        "answer": {
+            "reading": {
+                "expectations": [
+                    {
+                        "expectation": "Piloter l'architecture de la plateforme Laravel.",
+                        "kind": "written",
+                        "quote": "piloter l'architecture de notre plateforme Laravel"
+                    },
+                    {
+                        "expectation": "Encadrer une équipe de six développeurs PHP, recrutements compris.",
+                        "kind": "written",
+                        "quote": "animer l'équipe : planification, revues de code, recrutements"
+                    },
+                    {
+                        "expectation": "Garantir la qualité et la sécurité des livraisons.",
+                        "kind": "written",
+                        "quote": "garantir la qualité et la sécurité des livraisons"
+                    },
+                    {
+                        "expectation": "Une expérience de management déjà acquise, pas à apprendre sur le poste.",
+                        "kind": "written",
+                        "quote": "Expérience confirmée du management d'équipe exigée."
+                    },
+                    {
+                        "expectation": "Quelqu'un à qui confier l'équipe pour qu'elle tienne sans le dirigeant.",
+                        "kind": "implied",
+                        "quote": ""
+                    }
+                ],
+                "probable_reader": "tech_lead",
+                "reader_detail": "Le directeur technique ou le fondateur de Taranis Data, qui cherche un relais pour son équipe de développement.",
+                "what_matters": "Pouvoir confier l'équipe et la plateforme sans craindre pour la qualité des livraisons. L'expérience de management est son premier filtre."
+            },
+            "arguments": [
+                {
+                    "claim": "Six applications Laravel menées en production, dont un outil de planification conçu de bout en bout pour 300 personnes.",
+                    "requirement": "R2",
+                    "proofs": [
+                        "S2",
+                        "E1.1"
+                    ],
+                    "strength": "strong"
+                },
+                {
+                    "claim": "Une qualité outillée au quotidien : tests automatisés à 85 % de couverture, intégration continue installée dans deux équipes.",
+                    "requirement": "R6",
+                    "proofs": [
+                        "S5",
+                        "S7",
+                        "E1.3"
+                    ],
+                    "strength": "strong"
+                },
+                {
+                    "claim": "PHP pratiqué de la version 5.6 à la version 8.5, avec trois migrations de projets menées.",
+                    "requirement": "R3",
+                    "proofs": [
+                        "S1",
+                        "E2.3"
+                    ],
+                    "strength": "strong"
+                },
+                {
+                    "claim": "Des requêtes optimisées sur des tables de plusieurs millions de lignes : 40 % de temps gagné sur la génération des plannings.",
+                    "requirement": "R4",
+                    "proofs": [
+                        "S3",
+                        "E1.2"
+                    ],
+                    "strength": "medium"
+                },
+                {
+                    "claim": "L'habitude de transmettre : ateliers de recueil des besoins, formation des clients.",
+                    "requirement": "R1",
+                    "proofs": [
+                        "E2.2",
+                        "E3.2"
+                    ],
+                    "strength": "weak"
+                }
+            ],
+            "weaknesses": [
+                {
+                    "requirement": "R1",
+                    "weakness": "L'offre exige une expérience confirmée du management d'une équipe de six ; le profil ne revendique pas l'encadrement de plus de trois personnes.",
+                    "approach": "address",
+                    "advice": "Ne pas prétendre au management confirmé. Le dire franchement, mettre en avant la conduite technique (revues de code, intégration continue) et demander en entretien comment l'encadrement et les recrutements sont partagés."
+                },
+                {
+                    "requirement": "R4",
+                    "weakness": "PostgreSQL est absent du profil : MySQL avancé seulement.",
+                    "approach": "address",
+                    "advice": "Présenter PostgreSQL comme une base voisine à prendre en main, l'optimisation MySQL à l'appui, sans prétendre la connaître."
+                },
+                {
+                    "requirement": "R5",
+                    "weakness": "Vue.js au niveau débutant : une formation en ligne et un prototype interne.",
+                    "approach": "avoid",
+                    "advice": "Ne pas l'aborder dans la lettre. Si la question vient en entretien, citer le prototype et rappeler que le front n'est pas le cœur du poste de lead."
+                },
+                {
+                    "requirement": "",
+                    "weakness": "Un poste d'encadrement, au-delà des postes visés par le profil.",
+                    "approach": "avoid",
+                    "advice": "Décider avant l'entretien si un rôle de lead avec des recrutements vous convient ; ne pas en faire un sujet dans la lettre."
+                }
+            ],
+            "letters": [
+                {
+                    "angle": "Architecture Laravel et qualité des livraisons",
+                    "target_reader": "Directeur technique",
+                    "highlighted_arguments": [
+                        "A1",
+                        "A2",
+                        "A3"
+                    ],
+                    "offer_quote": "piloter l'architecture de notre plateforme Laravel",
+                    "body": "Madame, Monsieur,\n\nPiloter l'architecture de votre plateforme Laravel et garantir la qualité et la sécurité des livraisons : ce sont les deux missions de votre annonce où je peux vous être utile tout de suite.\n\nChez Planetis Logiciels, j'ai conçu de bout en bout un outil de planification utilisé par 300 personnes, l'une des six applications Laravel que j'ai menées en production. J'y ai mis en place les tests automatisés et l'intégration continue, avec une couverture de 85 %. En agence, j'ai aussi migré trois projets de PHP 5.6 vers PHP 7.4 ; je travaille aujourd'hui en PHP 8.5.\n\nUne équipe de six développeurs a besoin de conventions claires et de revues de code régulières pour que la qualité ne dépende pas d'une seule personne. C'est ainsi que je travaille depuis des années.\n\nJe suis disponible immédiatement. Je vous propose un échange, en visioconférence si vous le souhaitez, pour parler de votre architecture et de l'organisation de l'équipe.\n\nBien cordialement,",
+                    "pros": [
+                        "Répond aux deux missions techniques de l'offre, avec des preuves chiffrées.",
+                        "Ton de pair à pair, adapté à un lecteur technique."
+                    ],
+                    "cons": [
+                        "N'aborde pas le management, première exigence de l'offre.",
+                        "Le lecteur peut penser que la question est évitée."
+                    ]
+                },
+                {
+                    "angle": "Conduite technique d'une équipe, sans surjouer le management",
+                    "target_reader": "Fondateur ou dirigeant",
+                    "highlighted_arguments": [
+                        "A1",
+                        "A2",
+                        "A5"
+                    ],
+                    "offer_quote": "Expérience confirmée du management d'équipe exigée.",
+                    "body": "Madame, Monsieur,\n\nVotre annonce demande une expérience confirmée du management d'équipe. Je préfère être claire : je n'ai jamais encadré plus de trois personnes. Ce que j'apporte, c'est la conduite technique d'une équipe au quotidien.\n\nChez Planetis Logiciels, j'ai conçu un outil de planification utilisé par 300 personnes et mis en place les tests automatisés et l'intégration continue, avec 85 % de couverture et des revues de code systématiques. Auparavant, j'animais des ateliers de recueil des besoins avec les utilisateurs et je formais des clients à la gestion de leur contenu.\n\nPiloter l'architecture de votre plateforme Laravel et garantir la qualité des livraisons de six développeurs, c'est le rôle dans lequel je serai utile dès le premier jour. Pour l'animation de l'équipe et les recrutements, je vous propose d'en parler franchement : ce que vous attendez, et comment je peux y arriver.\n\nJe suis disponible immédiatement et serais heureuse d'en échanger avec vous, en visioconférence si vous le souhaitez.\n\nBien cordialement,",
+                    "pros": [
+                        "Traite franchement l'écart sur le management, avant que le lecteur ne le relève.",
+                        "Propose une discussion concrète sur l'encadrement."
+                    ],
+                    "cons": [
+                        "Rappelle d'emblée ce qui manque.",
+                        "Laisse moins de place aux preuves techniques."
+                    ]
+                },
+                {
+                    "angle": "Fiabilité et performance des traitements de données",
+                    "target_reader": "Responsable de la plateforme de données",
+                    "highlighted_arguments": [
+                        "A4",
+                        "A2",
+                        "A3"
+                    ],
+                    "offer_quote": "Taranis Data collecte et met en forme des données énergétiques pour les collectivités.",
+                    "body": "Madame, Monsieur,\n\nTaranis Data collecte et met en forme des données énergétiques pour les collectivités. Des traitements rapides et des résultats justes : c'est le terrain sur lequel je suis la plus utile.\n\nSur un outil de planification Laravel utilisé par 300 personnes, j'ai réduit de 40 % le temps de génération des plannings en optimisant les requêtes, sur des tables de plusieurs millions de lignes. J'y ai installé les tests automatisés et l'intégration continue, avec 85 % de couverture : chaque livraison est vérifiée avant de partir.\n\nJe connais PHP de la version 5.6 à la version 8.5 et j'ai migré trois projets d'une version à l'autre. Je travaille surtout avec MySQL : PostgreSQL sera pour moi une base voisine à prendre en main, pas une découverte complète.\n\nJe suis disponible immédiatement. Je vous propose un premier échange, en visioconférence si vous le souhaitez, pour comprendre vos flux de données et la place du lead dans l'équipe.\n\nBien cordialement,",
+                    "pros": [
+                        "Relie le profil au métier de l'entreprise, tel que l'offre le décrit.",
+                        "Aborde PostgreSQL honnêtement."
+                    ],
+                    "cons": [
+                        "S'éloigne du rôle de lead demandé.",
+                        "L'optimisation MySQL ne prouve pas PostgreSQL."
+                    ]
+                }
+            ],
+            "recommendation": {
+                "letter": 2,
+                "reason": "La version 2 traite l'écart sur le management, que le lecteur relèvera de toute façon, et garde deux preuves techniques fortes. Elle ouvre la discussion sur ce que le poste demande vraiment en encadrement.",
+                "cv_version": "developer",
+                "cv_reason": "Le lecteur probable est technique : la version développeuse met en avant l'architecture Laravel et la qualité."
+            }
+        },
+        "regenerations": [
+            {
+                "based_on": 2,
+                "instruction": "Insiste sur les revues de code",
+                "days_ago": 1,
+                "time": "18:22",
+                "answer": {
+                    "angle": "Revues de code et qualité des livraisons",
+                    "target_reader": "Directeur technique",
+                    "highlighted_arguments": [
+                        "A2",
+                        "A1"
+                    ],
+                    "offer_quote": "garantir la qualité et la sécurité des livraisons",
+                    "body": "Madame, Monsieur,\n\nGarantir la qualité et la sécurité des livraisons d'une équipe de six développeurs PHP passe d'abord, pour moi, par les revues de code. C'est là que je peux vous être utile dès le premier jour.\n\nChez Planetis Logiciels, j'ai mis en place les tests automatisés, l'intégration continue et des revues de code systématiques sur un outil de planification utilisé par 300 personnes, avec 85 % de couverture. J'ai aussi installé GitHub Actions dans deux équipes. Je reste passionnée par ce travail de relecture, qui fait progresser chacun et rend l'architecture lisible pour tous.\n\nVotre annonce demande une expérience confirmée du management. Je n'ai jamais encadré plus de trois personnes ; je vous propose d'en parler franchement, avec ce que vous attendez de l'animation de l'équipe et des recrutements.\n\nJe suis disponible immédiatement et serais heureuse d'en échanger avec vous, en visioconférence si vous le souhaitez, pour voir comment organiser ces revues chez vous.\n\nBien cordialement,",
+                    "pros": [
+                        "Concrète sur la façon de garantir la qualité, mission écrite de l'offre.",
+                        "Garde la franchise sur le management."
+                    ],
+                    "cons": [
+                        "Plus étroite : l'architecture passe au second plan.",
+                        "Le management reste à peine traité."
+                    ]
+                }
+            }
+        ],
+        "chosen": 2
+    }
+]

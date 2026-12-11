@@ -11,6 +11,7 @@ use Anthropic\Core\Exceptions\OverloadedException;
 use Anthropic\Core\Exceptions\PermissionDeniedException;
 use Anthropic\Core\Exceptions\RateLimitException;
 use App\Enums\AiDriver;
+use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Support\Str;
 use Psr\Http\Client\ClientInterface;
 
@@ -113,9 +114,10 @@ final class AnthropicApiClient implements AiClient
 
     private function client(): Client
     {
+        // The SDK does not apply a "timeout" option of its own: the delay is set on the HTTP client (decision 0072).
         $options = $this->transporter !== null
             ? ['transporter' => $this->transporter, 'maxRetries' => 0]
-            : ['timeout' => (float) config('jobbrew.ai.timeout'), 'maxRetries' => 2];
+            : ['transporter' => new GuzzleClient(['timeout' => (float) config('jobbrew.ai.timeout')]), 'maxRetries' => 2];
 
         // The key of the settings only: never a profile or a token found elsewhere on the machine.
         return new Client(apiKey: (string) config('jobbrew.ai.anthropic_api.key'), requestOptions: $options);

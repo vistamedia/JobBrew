@@ -27,7 +27,14 @@
             }
         ],
         "application": {
-            "status": "to_validate"
+            "status": "to_validate",
+            "history": [
+                {
+                    "status": "to_validate",
+                    "days_ago": 0,
+                    "time": "10:34"
+                }
+            ]
         },
         "analysis": {
             "requirements": [
@@ -136,6 +143,16 @@
         "verdict_reason": "Les exigences techniques sont couvertes, mais l'encadrement de six personnes dépasse ce que revendique le profil. PostgreSQL et Vue.js restent à consolider.",
         "score": 61,
         "published_days_ago": 1,
+        "application": {
+            "status": "to_validate",
+            "history": [
+                {
+                    "status": "to_validate",
+                    "days_ago": 1,
+                    "time": "10:34"
+                }
+            ]
+        },
         "analysis": {
             "requirements": [
                 {
@@ -328,8 +345,25 @@
         "published_days_ago": 14,
         "application": {
             "status": "sent",
-            "sent_days_ago": 12,
-            "notes": "Envoyée par le formulaire du site, avec le CV PME."
+            "cv": "sme",
+            "notes": "Envoyée par le formulaire du site, avec le CV PME.",
+            "history": [
+                {
+                    "status": "to_validate",
+                    "days_ago": 14,
+                    "time": "10:34"
+                },
+                {
+                    "status": "validated",
+                    "days_ago": 12,
+                    "time": "17:00"
+                },
+                {
+                    "status": "sent",
+                    "days_ago": 12,
+                    "time": "18:00"
+                }
+            ]
         },
         "analysis": {
             "requirements": [
@@ -439,6 +473,40 @@
                 "days_ago": 24
             }
         ],
+        "application": {
+            "status": "rejected",
+            "cv": "developer",
+            "notes": "Refus reçu ; l'offre a été republiée depuis, inutile de relancer.",
+            "history": [
+                {
+                    "status": "to_validate",
+                    "days_ago": 74,
+                    "time": "10:34"
+                },
+                {
+                    "status": "validated",
+                    "days_ago": 73,
+                    "time": "09:15"
+                },
+                {
+                    "status": "sent",
+                    "days_ago": 73,
+                    "time": "09:30"
+                },
+                {
+                    "status": "followed_up",
+                    "days_ago": 62,
+                    "time": "11:00",
+                    "note": "Relance par e-mail au recruteur."
+                },
+                {
+                    "status": "rejected",
+                    "days_ago": 55,
+                    "time": "16:40",
+                    "note": "Réponse par e-mail : poste pourvu en interne."
+                }
+            ]
+        },
         "analysis": {
             "requirements": [
                 {

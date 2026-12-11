@@ -30,6 +30,16 @@ function documentationImage(string $name): void
     File::copy($source, $target);
 }
 
+/**
+ * The sticky top bar would cover an element once it is scrolled into view.
+ */
+function withStaticTopBar(mixed $page): mixed
+{
+    $page->script("document.querySelector('.fi-topbar-ctn')?.style.setProperty('position', 'static')");
+
+    return $page;
+}
+
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-12-10 09:00:00'));
 });
@@ -223,8 +233,9 @@ describe('runs', function () {
 
     it('captures the dashboard', function () {
         visit('/')
-            ->resize(1280, 500)
+            ->resize(1280, 1180)
             ->assertSee('Dernier passage')
+            ->assertSee('Relances dues')
             ->screenshot(fullPage: false, filename: 'tableau-de-bord');
 
         documentationImage('tableau-de-bord');
@@ -256,5 +267,90 @@ describe('runs', function () {
             ->screenshot(fullPage: false, filename: 'recherche-france-travail');
 
         documentationImage('recherche-france-travail');
+    });
+})->group('docs');
+
+describe('response dossier and applications', function () {
+    beforeEach(function () {
+        Storage::fake('local');
+        $this->seed(DemoSeeder::class);
+        $this->actingAs(User::factory()->create(['name' => 'Camille Laurent']));
+        $this->taranis = Offer::firstWhere('external_id', 'DEMO0002');
+    });
+
+    it('captures the dossier tab', function () {
+        visit("/offres/{$this->taranis->id}?onglet=dossier")
+            ->resize(1280, 1500)
+            ->assertSee('Lecture de l\'offre')
+            ->screenshot(fullPage: false, filename: 'dossier-onglet');
+
+        documentationImage('dossier-onglet');
+    });
+
+    it('captures the weaknesses', function () {
+        $page = visit("/offres/{$this->taranis->id}?onglet=dossier")
+            ->resize(1280, 900)
+            ->assertSee('À vérifier : pouvez-vous tenir le poste sur ce point ?');
+        withStaticTopBar($page)->screenshotElement('#dossier-section-weaknesses', 'dossier-points-faibles');
+
+        documentationImage('dossier-points-faibles');
+    });
+
+    it('captures the letter versions side by side', function () {
+        $page = visit("/offres/{$this->taranis->id}?onglet=dossier")
+            ->resize(1440, 900)
+            ->assertSee('Terme interdit du profil');
+        withStaticTopBar($page)->screenshotElement('#dossier-section-letters', 'dossier-versions');
+
+        documentationImage('dossier-versions');
+    });
+
+    it('captures the regeneration of a version', function () {
+        visit("/offres/{$this->taranis->id}?onglet=dossier")
+            ->resize(1280, 900)
+            ->click('#regenerate-letter-2')
+            ->fill('input[id$="instruction"]', 'Insiste sur la relation client')
+            ->assertSee('Nouvelle version avec une consigne')
+            ->screenshot(fullPage: false, filename: 'dossier-regenerer');
+
+        documentationImage('dossier-regenerer');
+    });
+
+    it('captures the sending of an application', function () {
+        visit("/offres/{$this->taranis->id}?onglet=dossier")
+            ->resize(1280, 900)
+            ->click('Marquer envoyée')
+            ->assertSee('JobBrew n\'envoie rien')
+            ->screenshot(fullPage: false, filename: 'candidature-envoyee');
+
+        documentationImage('candidature-envoyee');
+    });
+
+    it('captures the list of applications', function () {
+        visit('/candidatures')
+            ->resize(1440, 700)
+            ->assertSee('Relance due')
+            ->screenshot(fullPage: false, filename: 'candidatures-liste');
+
+        documentationImage('candidatures-liste');
+    });
+
+    it('captures the Kanban board', function () {
+        visit('/candidatures/tableau')
+            ->resize(1920, 760)
+            ->assertSee('Abandonnée')
+            ->screenshot(fullPage: false, filename: 'candidatures-kanban');
+
+        documentationImage('candidatures-kanban');
+    });
+
+    it('captures the export of the démarches', function () {
+        visit('/candidatures')
+            ->resize(1280, 800)
+            ->click('Exporter les démarches')
+            ->assertSee('une ligne par démarche faite')
+            ->screenshot(fullPage: false, filename: 'candidatures-export');
+
+        documentationImage('candidatures-export');
     });
 })->group('docs');

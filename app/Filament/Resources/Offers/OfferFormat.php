@@ -12,6 +12,13 @@ use App\Models\Offer;
  */
 final class OfferFormat
 {
+    /** Relations shown on the offer page, nested ones included (strict mode, decision 0035). */
+    public const array PAGE_RELATIONS = [
+        'source', 'alertEmail', 'texts', 'sightings.source', 'analysisCall',
+        'application.events', 'application.cvVersion', 'application.letterVersion',
+        'responseDossiers.letterVersions', 'responseDossiers.recommendedCvVersion', 'responseDossiers.aiCall',
+    ];
+
     /**
      * Yearly gross range in thousands of euros ("45 – 52 k€"), or the salary text.
      */
@@ -78,7 +85,7 @@ final class OfferFormat
     public static function reload(Offer $offer): void
     {
         $offer->refresh();
-        $offer->loadMissing(['sightings.source']);
+        $offer->load(self::PAGE_RELATIONS);
     }
 
     public static function onlineDays(Offer $offer): ?string

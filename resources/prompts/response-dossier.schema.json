@@ -1,0 +1,93 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["reading", "arguments", "weaknesses", "letters", "recommendation"],
+    "properties": {
+        "reading": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["expectations", "probable_reader", "reader_detail", "what_matters"],
+            "properties": {
+                "expectations": {
+                    "type": "array",
+                    "description": "Ce que le recruteur cherche (3 à 6 attentes).",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["expectation", "kind", "quote"],
+                        "properties": {
+                            "expectation": { "type": "string", "description": "L'attente, en une phrase." },
+                            "kind": { "type": "string", "enum": ["written", "implied"] },
+                            "quote": { "type": "string", "description": "Passage de l'offre qui l'exprime, mot pour mot, ou chaîne vide." }
+                        }
+                    }
+                },
+                "probable_reader": { "type": "string", "enum": ["hr", "tech_lead", "sme_owner", "other"] },
+                "reader_detail": { "type": "string", "description": "Une phrase sur le lecteur probable." },
+                "what_matters": { "type": "string", "description": "Ce qui compte le plus pour lui." }
+            }
+        },
+        "arguments": {
+            "type": "array",
+            "description": "De 4 à 6 arguments, numérotés A1, A2… dans l'ordre.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["claim", "requirement", "proofs", "strength"],
+                "properties": {
+                    "claim": { "type": "string", "description": "L'argument, en une phrase." },
+                    "requirement": { "type": "string", "description": "Numéro de l'exigence de l'analyse (R1, R2…)." },
+                    "proofs": { "type": "array", "items": { "type": "string" }, "description": "Numéros des lignes du profil qui le prouvent." },
+                    "strength": { "type": "string", "enum": ["strong", "medium", "weak"] }
+                }
+            }
+        },
+        "weaknesses": {
+            "type": "array",
+            "description": "Un point faible par exigence avec un écart, et les critères à négocier.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["requirement", "weakness", "approach", "advice"],
+                "properties": {
+                    "requirement": { "type": "string", "description": "Numéro de l'exigence (R1…), ou chaîne vide." },
+                    "weakness": { "type": "string", "description": "Ce qui manque, dit clairement." },
+                    "approach": { "type": "string", "enum": ["address", "avoid"] },
+                    "advice": { "type": "string", "description": "La parade, ou pourquoi ne pas l'aborder." }
+                }
+            }
+        },
+        "letters": {
+            "type": "array",
+            "description": "Deux ou trois versions de lettre, chacune sur un angle différent.",
+            "items": { "$ref": "#/definitions/letter" }
+        },
+        "recommendation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["letter", "reason", "cv_version", "cv_reason"],
+            "properties": {
+                "letter": { "type": "integer", "description": "Numéro de la version conseillée (1 pour la première)." },
+                "reason": { "type": "string", "description": "Pourquoi, en deux ou trois phrases." },
+                "cv_version": { "type": "string", "description": "Identifiant de la version du CV recommandée, ou chaîne vide." },
+                "cv_reason": { "type": "string", "description": "Pourquoi ce CV, en une phrase." }
+            }
+        }
+    },
+    "definitions": {
+        "letter": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["angle", "target_reader", "highlighted_arguments", "offer_quote", "body", "pros", "cons"],
+            "properties": {
+                "angle": { "type": "string", "description": "L'angle de la lettre, en quelques mots." },
+                "target_reader": { "type": "string", "description": "Le lecteur pour lequel elle marche le mieux." },
+                "highlighted_arguments": { "type": "array", "items": { "type": "string" }, "description": "Arguments mis en avant (A1, A2…)." },
+                "offer_quote": { "type": "string", "description": "Passage de l'offre, mot pour mot, sur lequel s'appuie la phrase précise sur le poste ou l'entreprise." },
+                "body": { "type": "string", "description": "La lettre, sans signature." },
+                "pros": { "type": "array", "items": { "type": "string" }, "description": "Avantages de cette version." },
+                "cons": { "type": "array", "items": { "type": "string" }, "description": "Inconvénients de cette version." }
+            }
+        }
+    }
+}

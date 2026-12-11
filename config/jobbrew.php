@@ -76,7 +76,7 @@ return [
         'usd_to_eur' => (float) env('AI_USD_TO_EUR', 0.93),
 
         // Most output tokens per answer (thinking included).
-        'max_tokens' => (int) env('AI_MAX_TOKENS', 16000),
+        'max_tokens' => (int) env('AI_MAX_TOKENS', 32000),
 
         // Seconds an AI call may last before it is stopped; the queue job allows a little more.
         'timeout' => (int) env('AI_TIMEOUT', 300),

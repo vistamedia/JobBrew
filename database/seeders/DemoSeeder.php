@@ -11,6 +11,9 @@ use App\Analysis\AnalysisValidator;
 use App\Analysis\OfferAnalyzer;
 use App\Analysis\ProfileDigest;
 use App\Analysis\PromptTemplate;
+use App\Dossier\DossierValidator;
+use App\Dossier\LetterRules;
+use App\Dossier\ResponseDossierWriter;
 use App\Enums\AiCallStatus;
 use App\Enums\AiDriver;
 use App\Enums\AiPurpose;
@@ -34,12 +37,13 @@ use App\Models\AiCall;
 use App\Models\AlertEmail;
 use App\Models\Application;
 use App\Models\CvVersion;
+use App\Models\LetterVersion;
 use App\Models\Offer;
 use App\Models\OfferPayload;
 use App\Models\OfferSighting;
 use App\Models\OfferText;
 use App\Models\OutgoingNotification;
-use App\Models\ProfileSetting;
+use App\Models\ResponseDossier;
 use App\Models\Run;
 use App\Models\SearchQuery;
 use App\Models\SearchResult;
@@ -50,6 +54,7 @@ use App\Notifications\FollowUpReminder;
 use App\Notifications\OfferAlert;
 use App\Notifications\RunSummaries;
 use App\Profile\ProfileImporter;
+use App\Tracking\ApplicationTracker;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -80,15 +85,17 @@ class DemoSeeder extends Seeder
             $this->copyDemoCvFiles();
             $importer->importFile((string) config('jobbrew.profile.demo_path'));
             $this->seedOffers($this->seedAlertEmails());
+            $this->seedDossiers();
             $this->seedRuns();
             $this->seedNotifications();
         });
 
         $this->command?->info(sprintf(
-            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d e-mails d\'alerte, %d candidatures, %d passages, %d notifications.',
+            'Démonstration chargée : profil fictif de Camille Laurent, %d offres, %d e-mails d\'alerte, %d candidatures, %d dossier de réponse, %d passages, %d notifications.',
             Offer::query()->count(),
             AlertEmail::query()->count(),
             Application::query()->count(),
+            ResponseDossier::query()->count(),
             Run::query()->count(),
             OutgoingNotification::query()->count(),
         ));
@@ -456,22 +463,131 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * @param  array{status: string, sent_days_ago?: int, notes?: string}  $data
+     * A fictional application and its dated history (decision 0069): the last
+     * event gives its status, the "Validée" and "Envoyée" events its dates.
+     *
+     * @param  array{status: string, cv?: string, notes?: string, history: list<array{status: string, days_ago: int, time: string, note?: string}>}  $data
      */
     private function seedApplication(Offer $offer, array $data): void
     {
+        $history = array_map(fn (array $event): array => [
+            ...$event,
+            'status' => ApplicationStatus::from($event['status']),
+            'at' => now()->subDays($event['days_ago'])->setTimeFromTimeString($event['time']),
+        ], $data['history']);
         $status = ApplicationStatus::from($data['status']);
-        $sentAt = isset($data['sent_days_ago']) ? now()->subDays($data['sent_days_ago'])->setTime(18, 0) : null;
-        $followUpDays = (int) (ProfileSetting::valueOf('tracking')['follow_up_days'] ?? 10);
+        $last = $history[array_key_last($history)];
 
-        Application::query()->create([
+        if ($last['status'] !== $status) {
+            throw new RuntimeException("Candidature de démonstration incohérente pour « {$offer->title} » : statut {$status->value}, dernier événement {$last['status']->value}.");
+        }
+
+        $dateOf = fn (ApplicationStatus $wanted): ?CarbonInterface => collect($history)->last(fn (array $event): bool => $event['status'] === $wanted)['at'] ?? null;
+        $sentAt = $dateOf(ApplicationStatus::Sent);
+
+        $application = new Application([
             'offer_id' => $offer->id,
-            'cv_version_id' => $sentAt !== null ? CvVersion::query()->where('key', 'sme')->value('id') : null,
+            'cv_version_id' => isset($data['cv']) ? CvVersion::query()->where('key', $data['cv'])->value('id') : null,
             'status' => $status,
-            'validated_at' => $sentAt?->copy()->subHour(),
+            'validated_at' => $dateOf(ApplicationStatus::Validated),
             'sent_at' => $sentAt,
-            'follow_up_at' => $sentAt?->copy()->addDays($followUpDays)->startOfDay(),
+            'follow_up_at' => $sentAt === null ? null : ApplicationTracker::followUpDate($sentAt),
             'notes' => $data['notes'] ?? null,
         ]);
+        $application->created_at = $history[0]['at'];
+        $application->updated_at = $last['at'];
+        $application->save();
+
+        foreach ($history as $event) {
+            $application->events()->create(['status' => $event['status'], 'occurred_at' => $event['at'], 'note' => $event['note'] ?? null])
+                ->forceFill(['created_at' => $event['at']])->save();
+        }
+    }
+
+    /**
+     * Fictional response dossiers (database/data/demo-dossiers.json), checked
+     * by the same rules as an answer of Claude (decision 0066), with the AI
+     * calls that "wrote" them, their regenerated versions and the chosen one.
+     */
+    private function seedDossiers(): void
+    {
+        $items = json_decode(File::get(database_path('data/demo-dossiers.json')), true, flags: JSON_THROW_ON_ERROR);
+        $template = PromptTemplate::load(ResponseDossierWriter::PROMPT);
+        $regeneration = PromptTemplate::load(ResponseDossierWriter::REGENERATION_PROMPT);
+        $profile = ProfileDigest::build(forLetters: true);
+        $rules = LetterRules::current();
+        $cvVersions = CvVersion::query()->get()->keyBy('key');
+        $validator = app(DossierValidator::class);
+
+        foreach ($items as $item) {
+            $offer = Offer::query()->where('external_id', $item['offer'])->firstOrFail();
+            $offerText = $offer->title."\n".$offer->description;
+            $at = now()->subDays($item['days_ago'])->setTimeFromTimeString($item['time']);
+            $check = $validator->check($item['answer'], $template->schema, $profile, $offer->analysis ?? [], $offerText, $rules, $cvVersions->keys()->all());
+
+            if ($check['errors'] !== []) {
+                throw new RuntimeException("Dossier de démonstration invalide pour « {$offer->title} » : ".implode(' ; ', $check['errors']));
+            }
+
+            $data = $check['dossier'];
+            $call = $this->seedAiCall(AiPurpose::ResponseDossier, $template->version, $item['answer'], $at, 9800, 4200, offerId: $offer->id);
+            $dossier = new ResponseDossier([
+                'offer_id' => $offer->id,
+                'reading' => $data['reading'],
+                'arguments' => $data['arguments'],
+                'weaknesses' => $data['weaknesses'],
+                'recommendation' => $data['recommendation']['reason'],
+                'recommended_cv_version_id' => $cvVersions[$data['recommendation']['cv_version']]->id ?? null,
+                'cv_recommendation' => $data['recommendation']['cv_reason'],
+                'warnings' => $check['warnings'],
+                'ai_call_id' => $call->id,
+            ]);
+            $dossier->created_at = $at->copy()->addSeconds(70);
+            $dossier->save();
+
+            $letters = [];
+
+            foreach ($data['letters'] as $letter) {
+                $letters[] = $this->seedLetter(['response_dossier_id' => $dossier->id, ...$letter], $dossier->created_at);
+            }
+
+            $dossier->update(['recommended_letter_version_id' => $letters[$data['recommendation']['letter'] - 1]->id]);
+
+            foreach ($item['regenerations'] ?? [] as $asked) {
+                $askedAt = now()->subDays($asked['days_ago'])->setTimeFromTimeString($asked['time']);
+                $base = $letters[$asked['based_on'] - 1];
+                $checked = $validator->checkRegeneration($asked['answer'], $regeneration->schema, array_column($data['arguments'], 'id'), $offerText, $rules);
+
+                if ($checked['errors'] !== []) {
+                    throw new RuntimeException("Nouvelle version de démonstration invalide pour « {$offer->title} » : ".implode(' ; ', $checked['errors']));
+                }
+
+                $regenerationCall = $this->seedAiCall(AiPurpose::LetterRegeneration, $regeneration->version, $asked['answer'], $askedAt, 7600, 1100, offerId: $offer->id);
+                $letters[] = $this->seedLetter([
+                    'response_dossier_id' => $dossier->id,
+                    ...$checked['letter'],
+                    'instruction' => $asked['instruction'],
+                    'based_on_id' => $base->id,
+                    'ai_call_id' => $regenerationCall->id,
+                ], $askedAt->copy()->addSeconds(40));
+            }
+
+            if (isset($item['chosen'])) {
+                app(ApplicationTracker::class)->chooseLetter($letters[$item['chosen'] - 1]);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function seedLetter(array $attributes, CarbonInterface $at): LetterVersion
+    {
+        $letter = new LetterVersion($attributes);
+        $letter->created_at = $at;
+        $letter->updated_at = $at;
+        $letter->save();
+
+        return $letter;
     }
 }

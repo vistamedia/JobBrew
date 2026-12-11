@@ -9,7 +9,6 @@ use App\Ai\AiSettings;
 use App\Ai\AiUnavailable;
 use App\Enums\AiPurpose;
 use App\Enums\AnalysisStatus;
-use App\Enums\ApplicationStatus;
 use App\Enums\Verdict;
 use App\Models\Application;
 use App\Models\Offer;
@@ -138,7 +137,7 @@ final class OfferAnalyzer
             ]);
 
             if (in_array($verdict, [Verdict::Yes, Verdict::Maybe], true)) {
-                Application::query()->firstOrCreate(['offer_id' => $offer->id], ['status' => ApplicationStatus::ToValidate]);
+                Application::openFor($offer);
             }
         });
 

@@ -1,6 +1,6 @@
 # Règles de confidentialité de JobBrew
 
-Dernière mise à jour : 11 décembre 2026 (notifications)
+Dernière mise à jour : 11 décembre 2026 (dossiers de réponse)
 
 JobBrew est un outil personnel de recherche d'emploi, utilisé uniquement par son auteur, Emmanuel Danan (emmanuel.danan@gmail.com). Il tourne sur son ordinateur et n'a pas d'autres utilisateurs.
 
@@ -19,8 +19,8 @@ Les e-mails lus sont conservés en entier, avec les offres qu'ils contiennent, d
 
 Pour analyser une offre et préparer une réponse, JobBrew envoie à Claude, le service d'intelligence artificielle d'Anthropic :
 
-- le texte de l'offre, y compris quand il vient d'un e-mail d'alerte ;
-- le profil professionnel de son auteur (compétences, expériences, critères de recherche), sans nom, numéro de téléphone ni adresse ;
+- le texte de l'offre, y compris quand il vient d'un e-mail d'alerte, et, pour préparer une réponse, l'analyse de cette offre ;
+- le profil professionnel de son auteur (compétences, expériences, critères de recherche et, pour préparer une réponse, ses règles d'écriture et ses versions de CV), sans nom, numéro de téléphone ni adresse : la signature des lettres est ajoutée sur son ordinateur ;
 - quand un e-mail d'alerte vient d'un site dont JobBrew ne connaît pas le format, l'expéditeur, l'objet, la date et le contenu de cet e-mail, pour en extraire les offres.
 
 Ces envois servent uniquement à ces traitements. Ces données ne servent pas à entraîner des modèles d'intelligence artificielle.

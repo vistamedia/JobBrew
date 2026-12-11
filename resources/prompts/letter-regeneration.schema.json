@@ -1,0 +1,14 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["angle", "target_reader", "highlighted_arguments", "offer_quote", "body", "pros", "cons"],
+    "properties": {
+        "angle": { "type": "string", "description": "L'angle de la lettre, en quelques mots." },
+        "target_reader": { "type": "string", "description": "Le lecteur pour lequel elle marche le mieux." },
+        "highlighted_arguments": { "type": "array", "items": { "type": "string" }, "description": "Arguments du dossier mis en avant (A1, A2…)." },
+        "offer_quote": { "type": "string", "description": "Passage de l'offre, mot pour mot, sur lequel s'appuie la phrase précise sur le poste ou l'entreprise." },
+        "body": { "type": "string", "description": "La lettre, sans signature." },
+        "pros": { "type": "array", "items": { "type": "string" }, "description": "Avantages de cette version." },
+        "cons": { "type": "array", "items": { "type": "string" }, "description": "Inconvénients de cette version." }
+    }
+}

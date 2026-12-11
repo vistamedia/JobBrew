@@ -34,6 +34,7 @@ final class AiUsage
             'Appels à Claude ce mois-ci' => (string) (clone $calls)->count(),
             'dont analyses d\'offres' => (string) (int) ($purposes[AiPurpose::OfferAnalysis->value] ?? 0),
             'dont e-mails lus par l\'IA' => (string) (int) ($purposes[AiPurpose::AlertExtraction->value] ?? 0),
+            'dont dossiers et lettres' => (string) ((int) ($purposes[AiPurpose::ResponseDossier->value] ?? 0) + (int) ($purposes[AiPurpose::LetterRegeneration->value] ?? 0)),
             'Jetons ce mois-ci' => number_format($tokens, 0, ',', ' '),
             'Coût estimé, tous pilotes' => $euros($cost),
             'API : dépensé sur le budget' => $euros($this->limits->spentThisMonth($now)).' / '.$euros($settings->monthlyBudgetEur),

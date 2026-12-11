@@ -10,6 +10,7 @@ La table technique `migrations`, qui enregistre les migrations appliquées, n'es
 | --- | --- |
 | [`ai_calls`](#table-ai_calls) | Log of every AI call, with its tokens, estimated cost and duration. |
 | [`alert_emails`](#table-alert_emails) | Job alert e-mails read in the Gmail label "Offres", kept in full. |
+| [`application_events`](#table-application_events) | History of an application: each status change with its date; the CSV export of the démarches reads it (decisions 0069 and 0070). |
 | [`applications`](#table-applications) | Application follow-up, one per offer; JobBrew records, Emmanuel sends. |
 | [`cv_versions`](#table-cv_versions) | Versions of the CV (developer, SME, ATS) and the roles each one targets. |
 | [`experiences`](#table-experiences) | Professional experiences of the master profile, with their achievements. |
@@ -79,6 +80,14 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    application_events {
+        bigint id PK
+        bigint application_id FK
+        varchar status
+        timestamp occurred_at
+        text note
+        timestamp created_at
+    }
     applications {
         bigint id PK
         bigint offer_id UK, FK
@@ -145,7 +154,10 @@ erDiagram
         json pros
         json cons
         varchar target_reader
+        text offer_quote
         text instruction
+        bigint based_on_id FK
+        bigint ai_call_id FK
         tinyint chosen
         timestamp created_at
         timestamp updated_at
@@ -226,6 +238,9 @@ erDiagram
         text analysis_error
         bigint analysis_ai_call_id FK
         timestamp analyzed_at
+        varchar dossier_status
+        json dossier_task
+        text dossier_error
         varchar ai_prompt_version
         timestamp archived_at
         timestamp created_at
@@ -272,7 +287,10 @@ erDiagram
         json arguments
         json weaknesses
         text recommendation
+        bigint recommended_letter_version_id FK
         bigint recommended_cv_version_id FK
+        text cv_recommendation
+        json warnings
         bigint ai_call_id FK
         timestamp created_at
     }
@@ -372,9 +390,12 @@ erDiagram
     alert_emails |o--o{ ai_calls : "alert_email_id"
     offers |o--o{ ai_calls : "offer_id"
     runs |o--o{ alert_emails : "run_id"
+    applications ||--o{ application_events : "application_id"
     cv_versions |o--o{ applications : "cv_version_id"
     letter_versions |o--o{ applications : "letter_version_id"
     offers ||--o{ applications : "offer_id"
+    ai_calls |o--o{ letter_versions : "ai_call_id"
+    letter_versions |o--o{ letter_versions : "based_on_id"
     response_dossiers ||--o{ letter_versions : "response_dossier_id"
     offers |o--o{ offer_payloads : "offer_id"
     runs |o--o{ offer_payloads : "run_id"
@@ -391,6 +412,7 @@ erDiagram
     ai_calls |o--o{ response_dossiers : "ai_call_id"
     offers ||--o{ response_dossiers : "offer_id"
     cv_versions |o--o{ response_dossiers : "recommended_cv_version_id"
+    letter_versions |o--o{ response_dossiers : "recommended_letter_version_id"
     runs |o--o{ runs : "retry_of_id"
     runs |o--o{ search_results : "first_run_id"
     search_queries |o--o{ search_results : "search_query_id"
@@ -462,6 +484,25 @@ Job alert e-mails read in the Gmail label "Offres", kept in full.
 **Index** : unique (`message_id`) ; index (`run_id`) ; clé primaire (`id`).
 
 **Clés étrangères** : `run_id` vers `runs.id` (suppression : no action).
+
+<a id="table-application_events"></a>
+
+### `application_events`
+
+History of an application: each status change with its date; the CSV export of the démarches reads it (decisions 0069 and 0070).
+
+| Champ | Type | Vide permis | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `bigint unsigned`, auto-incrément | non |  | Primary key. |
+| `application_id` | `bigint unsigned` | non |  | Application concerned. |
+| `status` | `varchar(16)` | non |  | Status reached (App\Enums\ApplicationStatus). |
+| `occurred_at` | `timestamp` | non |  | Date of the change, as Emmanuel gave it (the sending, the follow-up, the interview...). |
+| `note` | `text` | oui |  | Optional note on this change. |
+| `created_at` | `timestamp` | oui |  | Date the change was recorded. |
+
+**Index** : index (`application_id`) ; index (`status`, `occurred_at`) ; clé primaire (`id`).
+
+**Clés étrangères** : `application_id` vers `applications.id` (suppression : no action).
 
 <a id="table-applications"></a>
 
@@ -591,14 +632,17 @@ Cover letter versions of a dossier, each built on a different angle; every versi
 | `pros` | `json` | non |  | Advantages of this version (JSON list). |
 | `cons` | `json` | non |  | Drawbacks of this version (JSON list). |
 | `target_reader` | `varchar(255)` | oui |  | Reader this version works best for. |
+| `offer_quote` | `text` | oui |  | Passage of the offer the precise sentence of the letter relies on, checked in the offer text. |
 | `instruction` | `text` | oui |  | Instruction given to regenerate this version ("shorter"...). |
+| `based_on_id` | `bigint unsigned` | oui |  | Version this one was regenerated from, with the instruction. |
+| `ai_call_id` | `bigint unsigned` | oui |  | AI call that wrote this version (a regenerated one; the others share the call of their dossier). |
 | `chosen` | `tinyint(1)` | non | `0` | Whether Emmanuel chose this version. |
 | `created_at` | `timestamp` | oui |  | Date the version was generated. |
 | `updated_at` | `timestamp` | oui |  | Last update date (edition, choice). |
 
-**Index** : index (`response_dossier_id`) ; clé primaire (`id`).
+**Index** : index (`ai_call_id`) ; index (`based_on_id`) ; index (`response_dossier_id`) ; clé primaire (`id`).
 
-**Clés étrangères** : `response_dossier_id` vers `response_dossiers.id` (suppression : no action).
+**Clés étrangères** : `ai_call_id` vers `ai_calls.id` (suppression : set null) ; `based_on_id` vers `letter_versions.id` (suppression : set null) ; `response_dossier_id` vers `response_dossiers.id` (suppression : no action).
 
 <a id="table-offer_payloads"></a>
 
@@ -716,6 +760,9 @@ Job offers, from every source, kept in full and never deleted.
 | `analysis_error` | `text` | oui |  | Why the last analysis failed, shown on the offer page. |
 | `analysis_ai_call_id` | `bigint unsigned` | oui |  | AI call whose answer gave the current analysis. |
 | `analyzed_at` | `timestamp` | oui |  | Date of the current analysis. |
+| `dossier_status` | `varchar(16)` | oui |  | Response dossier work (App\Enums\DossierStatus): pending while Claude prepares a dossier or a letter version, failed; empty otherwise (decision 0067). |
+| `dossier_task` | `json` | oui |  | Dossier work in progress or failed: {"kind": "prepare"} or {"kind": "regenerate", "letter_version_id": 12, "instruction": "..."} (JSON). |
+| `dossier_error` | `text` | oui |  | Why the dossier work failed. |
 | `ai_prompt_version` | `varchar(32)` | oui |  | Version of the prompt that produced the analysis. |
 | `archived_at` | `timestamp` | oui |  | Date the offer was discarded; archived offers are kept. |
 | `created_at` | `timestamp` | oui |  | Creation date. |
@@ -806,13 +853,16 @@ Response dossiers: reading of the offer, arguments, weaknesses and recommendatio
 | `arguments` | `json` | non |  | Four to six arguments, each tied to a requirement and a quoted proof, with its strength (JSON). |
 | `weaknesses` | `json` | non |  | Gaps, with a possible answer or the advice not to raise them (JSON). |
 | `recommendation` | `text` | non |  | Recommended letter version and why. |
+| `recommended_letter_version_id` | `bigint unsigned` | oui |  | Letter version recommended, explained by recommendation. |
 | `recommended_cv_version_id` | `bigint unsigned` | oui |  | CV version recommended for this offer. |
+| `cv_recommendation` | `text` | oui |  | Why this CV version is recommended. |
+| `warnings` | `json` | oui |  | Quotes of the offer that could not be found and were dropped (JSON list). |
 | `ai_call_id` | `bigint unsigned` | oui |  | AI call that produced the dossier. |
 | `created_at` | `timestamp` | non | `CURRENT_TIMESTAMP` | Date the dossier was prepared. |
 
-**Index** : clé primaire (`id`) ; index (`ai_call_id`) ; index (`offer_id`) ; index (`recommended_cv_version_id`).
+**Index** : clé primaire (`id`) ; index (`ai_call_id`) ; index (`offer_id`) ; index (`recommended_cv_version_id`) ; index (`recommended_letter_version_id`).
 
-**Clés étrangères** : `ai_call_id` vers `ai_calls.id` (suppression : set null) ; `offer_id` vers `offers.id` (suppression : no action) ; `recommended_cv_version_id` vers `cv_versions.id` (suppression : set null).
+**Clés étrangères** : `ai_call_id` vers `ai_calls.id` (suppression : set null) ; `offer_id` vers `offers.id` (suppression : no action) ; `recommended_cv_version_id` vers `cv_versions.id` (suppression : set null) ; `recommended_letter_version_id` vers `letter_versions.id` (suppression : set null).
 
 <a id="table-runs"></a>
 

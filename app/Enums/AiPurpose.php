@@ -14,6 +14,8 @@ enum AiPurpose: string implements HasLabel
     case OfferAnalysis = 'offer_analysis';
     case AlertExtraction = 'alert_extraction';
     case ConnectionCheck = 'connection_check';
+    case ResponseDossier = 'response_dossier';
+    case LetterRegeneration = 'letter_regeneration';
 
     public function getLabel(): string
     {
@@ -21,6 +23,8 @@ enum AiPurpose: string implements HasLabel
             self::OfferAnalysis => 'Analyse d\'une offre',
             self::AlertExtraction => 'Lecture d\'un e-mail d\'alerte',
             self::ConnectionCheck => 'Essai de connexion',
+            self::ResponseDossier => 'Dossier de réponse',
+            self::LetterRegeneration => 'Nouvelle version de lettre',
         };
     }
 }

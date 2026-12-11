@@ -3,6 +3,7 @@
 namespace App\Analysis;
 
 use App\Enums\SkillLevel;
+use App\Models\CvVersion;
 use App\Models\Experience;
 use App\Models\ProfileSetting;
 use App\Models\Skill;
@@ -16,8 +17,10 @@ use App\Models\Skill;
  *
  * Sent: availability, languages, skills and levels, skills not claimed,
  * experiences and achievements, education, search criteria, verdict rules,
- * rules of "Ce qui ne doit jamais être écrit". Never sent: name, phone,
- * address, e-mail, forbidden terms, writing rules, follow-up settings.
+ * rules of "Ce qui ne doit jamais être écrit". For the response dossiers
+ * (decision 0066), also the pitch, the writing rules of the letters (not the
+ * signature) and the CV versions. Never sent: name, phone, address, e-mail,
+ * forbidden terms, follow-up settings.
  */
 final class ProfileDigest
 {
@@ -43,7 +46,19 @@ final class ProfileDigest
         public readonly array $skills,
     ) {}
 
-    public static function build(): self
+    /** Labels of the writing rules of a letter (profile_settings "writing_rules", key "letter"). */
+    private const array LETTER_RULES = [
+        'length_words' => 'Longueur',
+        'address' => 'Adresse au lecteur',
+        'tone' => 'Ton',
+        'must_include' => 'À inclure',
+        'must_not' => 'À éviter',
+    ];
+
+    /**
+     * @param  bool  $forLetters  Adds the pitch, the writing rules of the letters and the CV versions (response dossiers).
+     */
+    public static function build(bool $forLetters = false): self
     {
         $lines = [];
         $skills = [];
@@ -109,6 +124,10 @@ final class ProfileDigest
             $blocks[] = [$title, $sectionLines];
         }
 
+        if ($forLetters) {
+            array_push($blocks, ...self::letterBlocks($settings->map(fn (ProfileSetting $setting): mixed => $setting->value)->all()));
+        }
+
         $text = ['# Profil maître', ''];
 
         foreach ($blocks as [$title, $blockLines]) {
@@ -127,6 +146,71 @@ final class ProfileDigest
         }
 
         return new self(rtrim(implode("\n", $text))."\n", $lines, $skills);
+    }
+
+    /**
+     * Pitch ([P1]), writing rules of the letters without the signature ([W1]...),
+     * CV versions and the rule to choose one ([K1]...).
+     *
+     * @param  array<string, mixed>  $settings  Value of each profile setting, by key.
+     * @return list<array{0: string, 1: array<string, string>}>
+     */
+    private static function letterBlocks(array $settings): array
+    {
+        $pitch = [];
+
+        if (filled($settings['pitch'] ?? null)) {
+            $pitch['P1'] = 'Accroche : '.self::render($settings['pitch']);
+        }
+
+        $writing = (array) ($settings['writing_rules'] ?? []);
+        $rules = [];
+        $number = 0;
+
+        // MySQL reorders the keys of a JSON column: the known rules first, in a fixed order.
+        $letter = (array) ($writing['letter'] ?? []);
+        $letter = [...array_intersect_key(array_merge(self::LETTER_RULES, $letter), $letter), ...array_diff_key($letter, self::LETTER_RULES)];
+
+        foreach ($letter as $key => $value) {
+            // "address" is the form of address of the letter (vouvoiement), not a postal address.
+            if (in_array($key, ['signature', 'name'], true) || ($key !== 'address' && is_string($key) && preg_match(self::PRIVATE_KEYS, $key) === 1)) {
+                continue;
+            }
+
+            $label = self::LETTER_RULES[$key] ?? (string) $key;
+
+            if ($key === 'length_words' && is_array($value) && count($value) === 2) {
+                $rules['W'.++$number] = $label.' : '.implode(' à ', $value).' mots, signature comprise';
+            } elseif (is_array($value) && array_is_list($value)) {
+                foreach ($value as $item) {
+                    $rules['W'.++$number] = $label.' : '.self::render($item);
+                }
+            } elseif (self::render($value) !== '') {
+                $rules['W'.++$number] = $label.' : '.self::render($value);
+            }
+        }
+
+        $cvLines = [];
+        $number = 0;
+
+        foreach (CvVersion::query()->orderBy('id')->get() as $cv) {
+            $cvLines['K'.++$number] = implode(' — ', array_filter([
+                'Version de CV « '.$cv->key.' » : '.$cv->name,
+                filled($cv->title) ? 'titre : '.$cv->title : null,
+                filled($cv->audience) ? 'public : '.$cv->audience : null,
+                $cv->target_roles ? 'postes : '.self::render($cv->target_roles) : null,
+            ]));
+        }
+
+        if (filled($writing['cv']['choose'] ?? null)) {
+            $cvLines['K'.++$number] = 'Choix du CV : '.self::render($writing['cv']['choose']);
+        }
+
+        return [
+            ['Accroche', $pitch],
+            ['Règles d\'écriture des lettres', $rules],
+            ['Versions du CV', $cvLines],
+        ];
     }
 
     public function has(string $id): bool

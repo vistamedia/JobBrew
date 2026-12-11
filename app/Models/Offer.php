@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AnalysisStatus;
+use App\Enums\DossierStatus;
 use App\Enums\OfferCompleteness;
 use App\Enums\Verdict;
 use Carbon\CarbonInterface;
@@ -23,6 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * A full offer that passes the filters waits for its AI analysis
  * (analysis_status "pending"); the analysis gives the verdict, the score and
  * the table of gaps (analysis, decision 0056).
+ *
+ * A "Oui" or "Peut-être" offer gets response dossiers on demand; the work in
+ * progress or failed is noted in dossier_status and dossier_task (decision 0067).
  */
 #[Fillable([
     'source_id', 'external_id', 'url', 'canonical_url', 'fingerprint', 'text_hash',
@@ -31,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'alert_email_id', 'published_at', 'fetched_at', 'first_seen_at', 'last_seen_at', 'repost_count',
     'completeness', 'verdict', 'verdict_reason', 'filtered_by', 'score', 'analysis', 'ai_prompt_version', 'archived_at',
     'analysis_status', 'analysis_error', 'analysis_ai_call_id', 'analyzed_at',
+    'dossier_status', 'dossier_task', 'dossier_error',
 ])]
 class Offer extends Model
 {
@@ -126,6 +131,17 @@ class Offer extends Model
         return $this->hasMany(ResponseDossier::class);
     }
 
+    /**
+     * Whether a response dossier can be asked for: a "Oui" or "Peut-être"
+     * offer, analysed, not discarded (specification, "Dossier de réponse").
+     */
+    public function canHaveDossier(): bool
+    {
+        return in_array($this->verdict, [Verdict::Yes, Verdict::Maybe], true)
+            && $this->archived_at === null
+            && ($this->analysis['requirements'] ?? []) !== [];
+    }
+
     /** @return BelongsTo<AiCall, $this> */
     public function analysisCall(): BelongsTo
     {
@@ -158,6 +174,8 @@ class Offer extends Model
             'verdict' => Verdict::class,
             'analysis_status' => AnalysisStatus::class,
             'analyzed_at' => 'datetime',
+            'dossier_status' => DossierStatus::class,
+            'dossier_task' => 'array',
             'published_at' => 'datetime',
             'fetched_at' => 'datetime',
             'first_seen_at' => 'datetime',
